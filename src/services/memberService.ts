@@ -6,6 +6,12 @@ const MOCK_STORAGE_KEY = 'simkopdes_local_store';
 const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = (val?: string | null) => Boolean(val && UUID_REGEX.test(val));
 
+function isDemoSessionActive(): boolean {
+  const store = getLocalStore();
+  const uid = store?.activeSession?.user?.id;
+  return Boolean(uid && !isUuid(uid));
+}
+
 function getLocalStore() {
   const data = localStorage.getItem(MOCK_STORAGE_KEY);
   if (!data) return { users: [], profiles: [], members: [], savings: [], activeSession: null };
@@ -59,7 +65,7 @@ export const memberService = {
    */
   async getAllMembers(force = false): Promise<Member[]> {
     return dataCache.fetch('members:all', async () => {
-      if (isConfigured) {
+      if (isConfigured && !isDemoSessionActive()) {
         try {
           const { data, error } = await supabase
             .from('members')
@@ -67,7 +73,6 @@ export const memberService = {
             .order('tanggal_daftar', { ascending: false });
 
           if (error) {
-            console.error('Error fetching members list:', error);
             return [];
           }
           return data || [];

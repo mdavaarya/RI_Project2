@@ -2,6 +2,19 @@ import { supabase, isConfigured } from './supabase';
 import { HelpContent } from '../types';
 import { dataCache } from '../utils/dataCache';
 
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+function isDemoSessionActive(): boolean {
+  try {
+    const raw = localStorage.getItem('simkopdes_local_store');
+    if (!raw) return false;
+    const store = JSON.parse(raw);
+    const uid = store?.activeSession?.user?.id;
+    return Boolean(uid && !UUID_REGEX.test(uid));
+  } catch {
+    return false;
+  }
+}
+
 // Default static help content adhering to PRD v1.1 and FR-05
 export const DEFAULT_HELP_CONTENTS: HelpContent[] = [
   {
@@ -55,7 +68,7 @@ export const helpService = {
   async getHelpContents(halamanTerkait?: string): Promise<HelpContent[]> {
     const cacheKey = `help:contents:${halamanTerkait || 'all'}`;
     return dataCache.fetch(cacheKey, async () => {
-      if (isConfigured) {
+      if (isConfigured && !isDemoSessionActive()) {
         try {
           let query = supabase
             .from('help_contents')
