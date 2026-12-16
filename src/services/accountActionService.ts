@@ -1,4 +1,5 @@
 import { AccountDeletionRequest, DomisiliTransferRequest } from '../types';
+import { dataCache } from '../utils/dataCache';
 
 const DELETION_KEY = 'simkopdes_account_deletions';
 const DOMISILI_KEY = 'simkopdes_domisili_transfers';
@@ -49,15 +50,19 @@ export const accountActionService = {
 
     items.unshift(newReq);
     saveStore(DELETION_KEY, items);
+    dataCache.invalidate('actions:deletion:');
     return { success: true, data: newReq };
   },
 
-  async getDeletionRequests(memberId?: string): Promise<AccountDeletionRequest[]> {
-    const items = getStore<AccountDeletionRequest>(DELETION_KEY, []);
-    if (memberId) {
-      return items.filter((item) => item.member_id === memberId);
-    }
-    return items;
+  async getDeletionRequests(memberId?: string, force = false): Promise<AccountDeletionRequest[]> {
+    const cacheKey = `actions:deletion:${memberId || 'all'}`;
+    return dataCache.fetch(cacheKey, async () => {
+      const items = getStore<AccountDeletionRequest>(DELETION_KEY, []);
+      if (memberId) {
+        return items.filter((item) => item.member_id === memberId);
+      }
+      return items;
+    }, { force });
   },
 
   async updateDeletionStatus(
@@ -72,6 +77,7 @@ export const accountActionService = {
     items[idx].status = status;
     if (catatan) items[idx].catatan_pengurus = catatan;
     saveStore(DELETION_KEY, items);
+    dataCache.invalidate('actions:deletion:');
     return { success: true };
   },
 
@@ -116,15 +122,19 @@ export const accountActionService = {
 
     items.unshift(newReq);
     saveStore(DOMISILI_KEY, items);
+    dataCache.invalidate('actions:domisili:');
     return { success: true, data: newReq };
   },
 
-  async getDomisiliTransferRequests(memberId?: string): Promise<DomisiliTransferRequest[]> {
-    const items = getStore<DomisiliTransferRequest>(DOMISILI_KEY, []);
-    if (memberId) {
-      return items.filter((item) => item.member_id === memberId);
-    }
-    return items;
+  async getDomisiliTransferRequests(memberId?: string, force = false): Promise<DomisiliTransferRequest[]> {
+    const cacheKey = `actions:domisili:${memberId || 'all'}`;
+    return dataCache.fetch(cacheKey, async () => {
+      const items = getStore<DomisiliTransferRequest>(DOMISILI_KEY, []);
+      if (memberId) {
+        return items.filter((item) => item.member_id === memberId);
+      }
+      return items;
+    }, { force });
   },
 
   async updateDomisiliStatus(
@@ -139,6 +149,9 @@ export const accountActionService = {
     items[idx].status = status;
     if (catatan) items[idx].catatan_pengurus = catatan;
     saveStore(DOMISILI_KEY, items);
+    dataCache.invalidate('actions:domisili:');
+    dataCache.invalidate('members:all');
+    dataCache.invalidate('member:profile:');
     return { success: true };
   },
 };

@@ -3,23 +3,16 @@ import { useAuth } from '../hooks/useAuth';
 import { memberService } from '../services/memberService';
 import { accountActionService } from '../services/accountActionService';
 import { formatIndonesianDate, maskNIK } from '../utils/formatters';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent } from '../components/ui/Card';
-import { Input } from '../components/ui/Input';
-import { Button } from '../components/ui/Button';
-import { Badge, MemberStatusBadge } from '../components/ui/Badge';
 import { Alert } from '../components/ui/Alert';
-import { ContextualHelpHint } from '../components/help/ContextualHelpHint';
 import {
-  UserRound,
   Lock,
-  ShieldCheck,
   Save,
   MapPin,
   Trash2,
   ArrowRightLeft,
   AlertTriangle,
-  Clock,
-  CheckCircle,
+  Pencil,
+  X,
 } from 'lucide-react';
 import { DAFTAR_DESA, DomisiliTransferRequest, AccountDeletionRequest } from '../types';
 
@@ -33,7 +26,6 @@ export function ProfilePage() {
   const [isLoading, setIsLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'danger' | 'warning'; message: string } | null>(null);
 
-  // Sync state when profile or member changes
   useEffect(() => {
     if (profile?.nama) setNama(profile.nama);
     if (profile?.no_hp !== undefined) setNoHp(profile.no_hp || '');
@@ -82,12 +74,10 @@ export function ProfilePage() {
       setFeedback({ type: 'danger', message: 'Nama lengkap tidak boleh kosong.' });
       return;
     }
-
     if (member && !alamat.trim()) {
       setFeedback({ type: 'danger', message: 'Alamat domisili terdaftar tidak boleh kosong.' });
       return;
     }
-
     if (!profile?.id) return;
 
     setIsLoading(true);
@@ -115,7 +105,6 @@ export function ProfilePage() {
     }
   };
 
-  // Submit Domisili Transfer Request
   const handleSubmitDomisili = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!member) return;
@@ -147,7 +136,6 @@ export function ProfilePage() {
     }
   };
 
-  // Submit Account Deletion Request
   const handleSubmitDeletion = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!member) return;
@@ -185,296 +173,312 @@ export function ProfilePage() {
   const activeDeletion = deletionRequests.find((r) => r.status === 'menunggu');
 
   return (
-    <div className="space-y-6 max-w-4xl">
+    <div className="space-y-6">
       <div>
-        <h1 className="text-2xl font-bold text-[#17212B] flex items-center">
-          Profil Saya & Pengaturan Akun
-          <ContextualHelpHint
-            title="Profil & Manajemen Keanggotaan"
-            content="Kelola data kontak pribadi, status domisili koperasi desa, serta kontrol pengajuan perubahan data keanggotaan dan akun Anda."
-          />
-        </h1>
-        <p className="text-sm text-[#526170] mt-1">
-          Informasi akun, domisili unit koperasi, dan kendali data keanggotaan
+        <h1 className="text-2xl font-bold text-[#1F2937]">Profil Saya & Pengaturan Akun</h1>
+        <p className="text-sm text-[#6B7280] mt-1">
+          Informasi akun, domisili unit koperasi, dan kendali data keanggotaan.
         </p>
       </div>
 
-      {feedback && (
-        <Alert variant={feedback.type} className="mb-4">
-          {feedback.message}
-        </Alert>
-      )}
+      {feedback && <Alert variant={feedback.type}>{feedback.message}</Alert>}
 
-      {/* Active Deletion Notice */}
       {activeDeletion && (
         <Alert variant="warning" title="Status Pengajuan Penghapusan Akun Aktif">
           Pengajuan penghapusan akun Anda per tanggal {formatIndonesianDate(activeDeletion.tanggal_pengajuan)} sedang dalam proses peninjauan pengurus koperasi.
         </Alert>
       )}
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-        {/* Left Side: Summary Card */}
-        <Card className="md:col-span-1 text-center p-6 space-y-4">
-          <div className="w-20 h-20 rounded-full bg-[#E8F4EF] text-[#176B52] flex items-center justify-center font-bold text-2xl mx-auto shadow-sm">
-            {profile?.nama ? profile.nama.charAt(0).toUpperCase() : 'U'}
+      {/* Main 2-Column Profile Section */}
+      <div className="grid grid-cols-1 md:grid-cols-12 gap-6 items-start">
+        {/* Left Summary Card */}
+        <div className="md:col-span-4 bg-white rounded-xl border border-[#E5E7EB] p-6 shadow-xs text-center space-y-5">
+          <div className="w-20 h-20 rounded-full bg-[#FDEAEC] text-[#C8102E] flex items-center justify-center font-bold text-2xl mx-auto">
+            {profile?.nama ? profile.nama.charAt(0).toUpperCase() : 'A'}
           </div>
 
           <div>
-            <h3 className="font-bold text-lg text-[#17212B]">{profile?.nama || 'Anggota'}</h3>
-            <p className="text-xs text-[#526170] font-mono mt-0.5">{session?.user.email}</p>
+            <h3 className="font-bold text-lg text-[#1F2937]">{profile?.nama || 'Anggota'}</h3>
+            <p className="text-xs text-[#6B7280] mt-0.5">{session?.user.email}</p>
           </div>
 
           {member && (
-            <div className="pt-2 border-t border-[#E2E8F0] space-y-2 text-xs">
-              <div className="flex justify-between items-center py-1">
-                <span className="text-[#526170]">Nomor Anggota</span>
-                <span className="font-mono font-bold text-[#17212B]">{member.nomor_anggota}</span>
+            <div className="pt-4 border-t border-[#E5E7EB] space-y-3 text-xs">
+              <div className="flex justify-between items-center">
+                <span className="text-[#6B7280]">Nomor Anggota</span>
+                <span className="font-mono font-bold text-[#1F2937]">{member.nomor_anggota}</span>
               </div>
-              <div className="flex justify-between items-center py-1">
-                <span className="text-[#526170]">Domisili Kopdes</span>
-                <span className="font-semibold text-[#176B52] bg-[#E8F4EF] px-2 py-0.5 rounded">
+              <div className="flex justify-between items-center">
+                <span className="text-[#6B7280]">Domisili Kopdes</span>
+                <span className="font-semibold text-[#C8102E] bg-[#FDEAEC] px-2.5 py-0.5 rounded-full">
                   {member.domisili_desa || 'Desa Sukamaju'}
                 </span>
               </div>
-              <div className="flex justify-between items-center py-1">
-                <span className="text-[#526170]">Status Keanggotaan</span>
-                <MemberStatusBadge status={member.status} />
+              <div className="flex justify-between items-center">
+                <span className="text-[#6B7280]">Status Keanggotaan</span>
+                <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full font-semibold bg-[#E0F2FE] text-[#0369A1]">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#0369A1]" />
+                  {member.status === 'aktif' ? 'Aktif' : member.status === 'pending' ? 'Menunggu' : 'Nonaktif'}
+                </span>
               </div>
-              <div className="flex justify-between items-center py-1">
-                <span className="text-[#526170]">Terdaftar Sejak</span>
-                <span className="text-[#17212B]">{formatIndonesianDate(member.tanggal_daftar)}</span>
+              <div className="flex justify-between items-center">
+                <span className="text-[#6B7280]">Terdaftar Sejak</span>
+                <span className="font-semibold text-[#1F2937]">{formatIndonesianDate(member.tanggal_daftar)}</span>
               </div>
             </div>
           )}
-        </Card>
+        </div>
 
-        {/* Right Side: Editable & Protected Info */}
-        <Card className="md:col-span-2">
-          <CardHeader className="flex flex-row items-center justify-between pb-4 border-b border-[#E2E8F0]">
+        {/* Right Card: Informasi Akun */}
+        <div className="md:col-span-8 bg-white rounded-xl border border-[#E5E7EB] shadow-xs overflow-hidden">
+          <div className="px-6 py-4 border-b border-[#E5E7EB] flex items-center justify-between gap-4">
             <div>
-              <CardTitle className="text-base font-bold">Informasi Akun</CardTitle>
-              <CardDescription>
-                Kelola nama dan kontak Anda yang terhubung dengan akun koperasi
-              </CardDescription>
+              <h2 className="text-base font-bold text-[#1F2937]">Informasi Akun</h2>
+              <p className="text-xs text-[#6B7280] mt-0.5">
+                Kelola data pribadi dan kontak yang terhubung dengan akun Anda.
+              </p>
             </div>
             {!isEditing ? (
-              <Button variant="outline" size="sm" onClick={() => setIsEditing(true)}>
+              <button
+                type="button"
+                onClick={() => setIsEditing(true)}
+                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#1F2937] hover:bg-gray-50"
+              >
+                <Pencil className="w-3.5 h-3.5" />
                 Ubah Profil
-              </Button>
+              </button>
             ) : (
-              <Button variant="ghost" size="sm" onClick={handleCancel}>
+              <button
+                type="button"
+                onClick={handleCancel}
+                className="px-3 py-1.5 rounded-lg text-xs font-semibold text-[#6B7280] hover:bg-gray-100"
+              >
                 Batal
-              </Button>
+              </button>
             )}
-          </CardHeader>
+          </div>
 
-          <CardContent className="pt-6">
+          <div className="p-6">
             <form onSubmit={handleSave} className="space-y-4">
-              <Input
-                label="Nama Lengkap"
-                value={nama}
-                onChange={(e) => setNama(e.target.value)}
-                disabled={!isEditing}
-                required
-              />
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Alamat Email"
-                  value={session?.user.email || ''}
-                  disabled
-                  helperText="Email digunakan sebagai identitas masuk utama."
-                />
-
-                <Input
-                  label="Nomor HP / WhatsApp"
-                  value={noHp}
-                  onChange={(e) => setNoHp(e.target.value)}
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+                  Nama Lengkap*
+                </label>
+                <input
+                  type="text"
+                  value={nama}
+                  onChange={(e) => setNama(e.target.value)}
                   disabled={!isEditing}
-                  placeholder="08xxxxxxxxxx"
+                  required
+                  className="w-full h-10 px-3 text-sm rounded-lg border border-[#E5E7EB] bg-white disabled:bg-gray-50/60 focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                 />
               </div>
 
-              {/* Alamat Domisili Terdaftar - Sekarang dapat diubah oleh anggota */}
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">
-                  Alamat Domisili Terdaftar {isEditing && <span className="text-[#B91C1C]">*</span>}
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+                    Alamat Email
+                  </label>
+                  <input
+                    type="text"
+                    value={session?.user.email || ''}
+                    disabled
+                    className="w-full h-10 px-3 text-sm rounded-lg border border-[#E5E7EB] bg-gray-50/60 text-[#6B7280]"
+                  />
+                </div>
+
+                <div>
+                  <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+                    Nomor HP / WhatsApp
+                  </label>
+                  <input
+                    type="text"
+                    value={noHp}
+                    onChange={(e) => setNoHp(e.target.value)}
+                    disabled={!isEditing}
+                    placeholder="08xxxxxxxxxx"
+                    className="w-full h-10 px-3 text-sm rounded-lg border border-[#E5E7EB] bg-white disabled:bg-gray-50/60 focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+                  Alamat Domisili Terdaftar
                 </label>
                 {isEditing ? (
                   <textarea
                     rows={2}
                     value={alamat}
                     onChange={(e) => setAlamat(e.target.value)}
-                    placeholder="Contoh: Jl. Merdeka No. 45, RT 02 / RW 01, Desa Sukamaju"
-                    className="w-full p-2.5 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52]"
                     required
+                    className="w-full p-3 text-sm rounded-lg border border-[#E5E7EB] focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                   />
                 ) : (
-                  <p className="p-3 bg-[#F8FAFC] border border-[#E2E8F0] rounded-md text-sm text-[#17212B]">
+                  <div className="px-3 py-2.5 text-sm rounded-lg border border-[#E5E7EB] bg-gray-50/60 text-[#1F2937]">
                     {alamat || member?.alamat || 'Belum diisi'}
-                  </p>
+                  </div>
                 )}
-                <p className="text-xs text-[#526170]">
-                  Alamat domisili tempat tinggal fisik anggota yang tercatat dalam sistem.
-                </p>
               </div>
 
-              {/* Protected Read-Only Fields (AC-022) */}
-              <div className="pt-4 border-t border-[#E2E8F0] space-y-4">
-                <div className="flex items-center gap-1.5 text-xs font-semibold text-[#526170] uppercase tracking-wider">
+              {/* Protected Read-Only Fields */}
+              <div className="pt-4 border-t border-[#E5E7EB] space-y-3">
+                <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#6B7280] uppercase tracking-wider">
                   <Lock className="w-3.5 h-3.5" />
                   <span>Data Resmi Keanggotaan (Hanya Dibaca)</span>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  <Input
-                    label="NIK (Nomor Induk Kependudukan)"
-                    value={member?.nik ? maskNIK(member.nik) : '-'}
-                    disabled
-                    helperText="Disamarkan untuk melindungi privasi data pribadi."
-                  />
-
-                  <Input
-                    label="Nomor Anggota Koperasi"
-                    value={member?.nomor_anggota || '-'}
-                    disabled
-                    helperText="Diterbitkan secara resmi oleh sistem koperasi."
-                  />
+                  <div>
+                    <label className="block text-xs font-medium text-[#6B7280] mb-1.5">NIK</label>
+                    <input
+                      type="text"
+                      value={member?.nik ? maskNIK(member.nik) : '-'}
+                      disabled
+                      className="w-full h-10 px-3 text-sm font-mono rounded-lg border border-[#E5E7EB] bg-gray-100/70 text-[#6B7280]"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-medium text-[#6B7280] mb-1.5">
+                      Nomor Anggota Koperasi
+                    </label>
+                    <input
+                      type="text"
+                      value={member?.nomor_anggota || '-'}
+                      disabled
+                      className="w-full h-10 px-3 text-sm font-mono rounded-lg border border-[#E5E7EB] bg-gray-100/70 text-[#6B7280]"
+                    />
+                  </div>
                 </div>
               </div>
 
               {isEditing && (
-                <div className="flex justify-end gap-2 pt-4 border-t border-[#E2E8F0]">
-                  <Button type="button" variant="outline" onClick={handleCancel}>
+                <div className="flex justify-end gap-2 pt-4 border-t border-[#E5E7EB]">
+                  <button
+                    type="button"
+                    onClick={handleCancel}
+                    className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold text-[#6B7280]"
+                  >
                     Batal
-                  </Button>
-                  <Button type="submit" variant="primary" isLoading={isLoading}>
-                    <Save className="w-4 h-4 mr-1.5" />
-                    Simpan Perubahan
-                  </Button>
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isLoading}
+                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21] disabled:opacity-50"
+                  >
+                    <Save className="w-3.5 h-3.5" />
+                    {isLoading ? 'Menyimpan...' : 'Simpan Perubahan'}
+                  </button>
                 </div>
               )}
             </form>
-          </CardContent>
-        </Card>
+          </div>
+        </div>
       </div>
 
-      {/* SEKSI 1: Pengajuan Perpindahan Domisili Koperasi Desa */}
-      <Card>
-        <CardHeader className="pb-3 border-b border-[#E2E8F0]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base font-bold flex items-center gap-2">
-                <MapPin className="w-4 h-4 text-[#176B52]" />
-                Domisili Unit Koperasi Desa
-              </CardTitle>
-              <CardDescription>
-                Unit koperasi desa tempat keanggotaan Anda saat ini terdaftar: <strong>{member?.domisili_desa || 'Desa Sukamaju'}</strong>
-              </CardDescription>
+      {/* Domisili Unit Koperasi Desa Card */}
+      <div className="bg-white rounded-xl border border-[#E5E7EB] p-5 shadow-xs space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div className="flex items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-[#FDEAEC] text-[#C8102E] flex items-center justify-center shrink-0">
+              <MapPin className="w-5 h-5" />
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setShowDomisiliModal(true)}
-              className="text-[#176B52] border-[#176B52] hover:bg-[#E8F4EF]"
-            >
-              <ArrowRightLeft className="w-4 h-4 mr-1.5" />
-              Ajukan Pindah Domisili
-            </Button>
+            <div>
+              <h2 className="text-sm font-bold text-[#1F2937]">Domisili Unit Koperasi Desa</h2>
+              <p className="text-xs text-[#6B7280]">
+                Unit koperasi desa tempat keanggotaan Anda saat ini terdaftar:{' '}
+                <strong className="text-[#1F2937]">{member?.domisili_desa || 'Desa Sukamaju'}</strong>
+              </p>
+            </div>
           </div>
-        </CardHeader>
 
-        <CardContent className="pt-4">
-          <p className="text-xs text-[#526170] mb-3">
-            Bila Anda berpindah tempat tinggal ke desa lain, Anda dapat mengajukan perpindahan unit koperasi tanpa kehilangan data riwayat simpanan Anda.
-          </p>
+          <button
+            type="button"
+            onClick={() => setShowDomisiliModal(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#C8102E] hover:bg-[#FDEAEC] transition-colors shrink-0"
+          >
+            <ArrowRightLeft className="w-3.5 h-3.5" />
+            Ajukan Pindah Domisili
+          </button>
+        </div>
 
-          {domisiliRequests.length > 0 && (
-            <div className="divide-y divide-[#E2E8F0] border rounded-lg overflow-hidden">
-              <div className="bg-[#F8FAFC] px-4 py-2 text-xs font-semibold text-[#526170] flex justify-between">
-                <span>Riwayat Pengajuan Pindah Domisili</span>
-                <span>Status</span>
-              </div>
-              {domisiliRequests.map((req) => (
-                <div key={req.id} className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
-                  <div>
-                    <span className="font-semibold text-[#17212B]">
-                      {req.desa_asal} ➔ {req.desa_tujuan}
-                    </span>
-                    <p className="text-[#526170] mt-0.5">Alasan: {req.alasan}</p>
-                    <p className="text-[11px] text-[#718096]">Diajukan pada {formatIndonesianDate(req.tanggal_pengajuan)}</p>
-                    {req.catatan_pengurus && (
-                      <p className="text-[#0369A1] font-medium mt-1">Catatan Pengurus: {req.catatan_pengurus}</p>
-                    )}
-                  </div>
-                  <div>
-                    {req.status === 'menunggu' && (
-                      <Badge variant="warning">Menunggu Verifikasi</Badge>
-                    )}
-                    {req.status === 'disetujui' && (
-                      <Badge variant="success">Disetujui</Badge>
-                    )}
-                    {req.status === 'ditolak' && (
-                      <Badge variant="danger">Ditolak</Badge>
-                    )}
-                  </div>
+        {domisiliRequests.length > 0 && (
+          <div className="divide-y divide-[#E5E7EB] border border-[#E5E7EB] rounded-lg overflow-hidden">
+            {domisiliRequests.map((req) => (
+              <div key={req.id} className="p-3.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs">
+                <div>
+                  <span className="font-semibold text-[#1F2937]">
+                    {req.desa_asal} → {req.desa_tujuan}
+                  </span>
+                  <p className="text-[#6B7280] mt-0.5">Alasan: {req.alasan}</p>
                 </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* SEKSI 2: Zona Kendali Akun — Pengajuan Penghapusan Akun */}
-      <Card className="border-[#FECACA]">
-        <CardHeader className="pb-3 border-b border-[#FEE2E2] bg-[#FFF5F5]">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-            <div>
-              <CardTitle className="text-base font-bold text-[#B91C1C] flex items-center gap-2">
-                <Trash2 className="w-4 h-4 text-[#B91C1C]" />
-                Pengajuan Penghapusan Akun Keanggotaan
-              </CardTitle>
-              <CardDescription className="text-[#7F1D1D]">
-                Ajukan penutupan akun dan keanggotaan koperasi jika Anda tidak lagi menjadi anggota
-              </CardDescription>
-            </div>
-            <Button
-              variant="danger"
-              size="sm"
-              disabled={Boolean(activeDeletion)}
-              onClick={() => setShowDeleteModal(true)}
-            >
-              {activeDeletion ? 'Permohonan Sedang Ditinjau' : 'Ajukan Hapus Akun'}
-            </Button>
+                <span
+                  className={`px-2.5 py-0.5 rounded-full font-semibold ${
+                    req.status === 'menunggu'
+                      ? 'bg-amber-50 text-amber-700'
+                      : req.status === 'disetujui'
+                      ? 'bg-emerald-50 text-emerald-700'
+                      : 'bg-rose-50 text-rose-700'
+                  }`}
+                >
+                  {req.status === 'menunggu'
+                    ? 'Menunggu Verifikasi'
+                    : req.status === 'disetujui'
+                    ? 'Disetujui'
+                    : 'Ditolak'}
+                </span>
+              </div>
+            ))}
           </div>
-        </CardHeader>
+        )}
+      </div>
 
-        <CardContent className="pt-4">
-          <p className="text-xs text-[#526170] leading-relaxed">
-            Sesuai kebijakan koperasi desa, pengajuan penghapusan akun akan ditinjau oleh pengurus untuk memastikan hak simpanan telah diselesaikan dan tidak ada kewajiban tertunggak sebelum data keanggotaan dinonaktifkan secara permanen.
-          </p>
-        </CardContent>
-      </Card>
+      {/* Zona Kendali Akun — Pengajuan Penghapusan Akun */}
+      <div className="bg-white rounded-xl border border-[#F9D0D7] p-5 shadow-xs flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+        <div className="flex items-start gap-3.5">
+          <div className="w-10 h-10 rounded-xl bg-[#FDEAEC] text-[#C8102E] flex items-center justify-center shrink-0">
+            <Trash2 className="w-5 h-5" />
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-[#1F2937]">Pengajuan Penghapusan Akun Keanggotaan</h2>
+            <p className="text-xs text-[#6B7280] mt-0.5 max-w-2xl">
+              Pengajuan penutupan akun akan ditinjau pengurus untuk memastikan hak simpanan telah diselesaikan sebelum akun dinonaktifkan.
+            </p>
+          </div>
+        </div>
+        <button
+          type="button"
+          disabled={Boolean(activeDeletion)}
+          onClick={() => setShowDeleteModal(true)}
+          className="px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21] disabled:opacity-50 shrink-0"
+        >
+          {activeDeletion ? 'Permohonan Sedang Ditinjau' : 'Ajukan Hapus Akun'}
+        </button>
+      </div>
 
       {/* Modal Pindah Domisili */}
       {showDomisiliModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl animate-in fade-in zoom-in-95">
-            <h4 className="text-lg font-bold text-[#17212B] mb-2 flex items-center gap-2">
-              <ArrowRightLeft className="w-5 h-5 text-[#176B52]" />
-              Formulir Pindah Domisili Koperasi
-            </h4>
-            <p className="text-xs text-[#526170] mb-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-3">
+              <h4 className="text-base font-bold text-[#1F2937] flex items-center gap-2">
+                <ArrowRightLeft className="w-4 h-4 text-[#C8102E]" />
+                Formulir Pindah Domisili Koperasi
+              </h4>
+              <button type="button" onClick={() => setShowDomisiliModal(false)} className="text-[#6B7280]">
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#6B7280] mb-4">
               Domisili saat ini: <strong>{member?.domisili_desa || 'Desa Sukamaju'}</strong>
             </p>
-
             <form onSubmit={handleSubmitDomisili} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">Pilih Desa Tujuan Baru</label>
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Pilih Desa Tujuan Baru</label>
                 <select
                   value={desaTujuan}
                   onChange={(e) => setDesaTujuan(e.target.value)}
-                  className="w-full h-10 px-3 bg-white text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52]"
+                  className="w-full h-10 px-3 bg-white text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                 >
                   {DAFTAR_DESA.filter((d) => d !== (member?.domisili_desa || 'Desa Sukamaju')).map((d) => (
                     <option key={d} value={d}>
@@ -483,26 +487,32 @@ export function ProfilePage() {
                   ))}
                 </select>
               </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">Alasan Perpindahan</label>
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Alasan Perpindahan</label>
                 <textarea
                   rows={3}
                   value={alasanDomisili}
                   onChange={(e) => setAlasanDomisili(e.target.value)}
-                  placeholder="Contoh: Pindah domisili tempat tinggal ke Desa Karanganyar karena pekerjaan..."
-                  className="w-full p-2.5 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52]"
+                  placeholder="Contoh: Pindah tempat tinggal karena pekerjaan..."
+                  className="w-full p-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                   required
                 />
               </div>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setShowDomisiliModal(false)}>
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDomisiliModal(false)}
+                  className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold text-[#6B7280]"
+                >
                   Batal
-                </Button>
-                <Button type="submit" variant="primary" isLoading={isDomisLoading}>
-                  Kirim Pengajuan
-                </Button>
+                </button>
+                <button
+                  type="submit"
+                  disabled={isDomisLoading}
+                  className="px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21]"
+                >
+                  {isDomisLoading ? 'Mengirim...' : 'Kirim Pengajuan'}
+                </button>
               </div>
             </form>
           </div>
@@ -512,53 +522,51 @@ export function ProfilePage() {
       {/* Modal Hapus Akun */}
       {showDeleteModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl animate-in fade-in zoom-in-95">
-            <h4 className="text-lg font-bold text-[#B91C1C] mb-2 flex items-center gap-2">
-              <AlertTriangle className="w-5 h-5 text-[#B91C1C]" />
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+            <h4 className="text-base font-bold text-[#C8102E] mb-3 flex items-center gap-2">
+              <AlertTriangle className="w-5 h-5" />
               Konfirmasi Penghapusan Akun
             </h4>
-            <div className="bg-[#FFF5F5] border border-[#FECACA] rounded-lg p-3 text-xs text-[#7F1D1D] mb-4 space-y-1">
+            <div className="bg-[#FDEAEC] border border-[#F9D0D7] rounded-lg p-3 text-xs text-[#8F0E21] mb-4 space-y-1">
               <p className="font-semibold">Konsekuensi Tindakan:</p>
-              <p>• Akun keanggotaan Anda akan dinonaktifkan setelah diverifikasi pengurus.</p>
-              <p>• Seluruh sisa saldo simpanan akan diproses pengembaliannya oleh pengurus koperasi desa sesuai AD/ART.</p>
-              <p>• Anda tidak dapat mengakses layanan anggota setelah penutupan akun.</p>
+              <p>• Akun akan dinonaktifkan setelah diverifikasi pengurus.</p>
+              <p>• Seluruh sisa saldo simpanan akan diproses pengembaliannya sesuai AD/ART.</p>
             </div>
-
             <form onSubmit={handleSubmitDeletion} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">Alasan Penghapusan Akun</label>
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Alasan Penghapusan Akun</label>
                 <textarea
                   rows={3}
                   value={alasanHapus}
                   onChange={(e) => setAlasanHapus(e.target.value)}
-                  placeholder="Tuliskan alasan Anda ingin menutup akun keanggotaan..."
-                  className="w-full p-2.5 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#B91C1C]"
+                  className="w-full p-2.5 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                   required
                 />
               </div>
-
-              <label className="flex items-start gap-2 text-xs text-[#526170] cursor-pointer">
+              <label className="flex items-start gap-2 text-xs text-[#6B7280] cursor-pointer">
                 <input
                   type="checkbox"
                   checked={deleteConfirmCheck}
                   onChange={(e) => setDeleteConfirmCheck(e.target.checked)}
-                  className="mt-0.5 rounded text-[#B91C1C] focus:ring-[#B91C1C]"
+                  className="mt-0.5 rounded text-[#C8102E]"
                 />
                 <span>Saya memahami konsekuensi penutupan akun dan menyatakan permohonan ini dengan sadar.</span>
               </label>
-
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setShowDeleteModal(false)}>
-                  Batal
-                </Button>
-                <Button
-                  type="submit"
-                  variant="danger"
-                  isLoading={isDeleteLoading}
-                  disabled={!deleteConfirmCheck}
+              <div className="flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() => setShowDeleteModal(false)}
+                  className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold text-[#6B7280]"
                 >
-                  Kirim Permohonan Hapus
-                </Button>
+                  Batal
+                </button>
+                <button
+                  type="submit"
+                  disabled={!deleteConfirmCheck || isDeleteLoading}
+                  className="px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21] disabled:opacity-50"
+                >
+                  {isDeleteLoading ? 'Mengirim...' : 'Kirim Permohonan Hapus'}
+                </button>
               </div>
             </form>
           </div>

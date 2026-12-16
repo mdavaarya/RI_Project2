@@ -12,11 +12,16 @@ import {
   CreditCard,
   MessageSquare,
   FileCheck,
+  ShoppingBag,
+  Menu,
+  X,
 } from 'lucide-react';
 
 interface SidebarProps {
   isOpen: boolean;
+  isCollapsed: boolean;
   onClose: () => void;
+  onToggleCollapse: () => void;
 }
 
 interface NavItem {
@@ -26,13 +31,14 @@ interface NavItem {
   disabled?: boolean;
 }
 
-export function Sidebar({ isOpen, onClose }: SidebarProps) {
+export function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse }: SidebarProps) {
   const { profile } = useAuth();
   const isPengurus = profile?.role === 'pengurus';
 
   const memberNavItems: NavItem[] = [
     { to: '/dashboard', label: 'Beranda Anggota', icon: LayoutDashboard },
     { to: '/simpanan', label: 'Riwayat Simpanan', icon: Wallet },
+    { to: '/belanja', label: 'Riwayat Belanja', icon: ShoppingBag },
     { to: '/profil', label: 'Profil Saya', icon: UserRound },
     { to: '/bantuan/chat', label: 'Layanan Chat Bantuan', icon: MessageSquare },
     { to: '/pinjaman', label: 'Pinjaman (Segera)', icon: CreditCard, disabled: true },
@@ -42,6 +48,7 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
   const pengurusNavItems: NavItem[] = [
     { to: '/pengurus/dashboard', label: 'Ringkasan Pengurus', icon: Shield },
     { to: '/pengurus/anggota', label: 'Kelola Anggota', icon: Users },
+    { to: '/pengurus/transaksi-belanja', label: 'Transaksi Belanja', icon: ShoppingBag },
     { to: '/pengurus/permohonan', label: 'Permohonan Layanan', icon: FileCheck },
     { to: '/pengurus/helpdesk', label: 'Helpdesk & Chat', icon: MessageSquare },
     { to: '/bantuan', label: 'Panduan Pengurus', icon: HelpCircle },
@@ -51,71 +58,182 @@ export function Sidebar({ isOpen, onClose }: SidebarProps) {
 
   return (
     <>
-      {/* Mobile Backdrop */}
+      {/* Mobile Sidebar Backdrop */}
       {isOpen && (
         <div
-          className="fixed inset-0 bg-black/40 z-40 lg:hidden transition-opacity"
+          className="fixed inset-0 z-40 bg-gray-900/40 backdrop-blur-xs lg:hidden transition-opacity"
           onClick={onClose}
           aria-hidden="true"
         />
       )}
 
-      {/* Sidebar Container */}
+      {/* SidebarNavigation */}
       <aside
+        id="app-sidebar"
         className={cn(
-          'fixed lg:sticky top-16 z-40 h-[calc(100vh-4rem)] w-64 bg-white border-r border-[#E2E8F0] p-4 flex flex-col justify-between transition-transform duration-200 ease-in-out',
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+          'fixed inset-y-0 left-0 z-50 bg-white border-r border-[#E5E7EB] flex flex-col justify-between transition-all duration-300 ease-in-out lg:translate-x-0 lg:sticky lg:top-0 lg:h-screen shrink-0',
+          isOpen ? 'translate-x-0 w-64' : '-translate-x-full w-64',
+          isCollapsed ? 'lg:w-[72px]' : 'lg:w-64'
         )}
         aria-label="Navigasi Utama"
       >
-        <div className="flex flex-col gap-1">
-          <div className="px-3 py-2 text-xs font-semibold text-[#718096] uppercase tracking-wider">
-            {isPengurus ? 'Menu Pengurus Koperasi' : 'Menu Layanan Anggota'}
+        <div className="flex flex-col flex-1 overflow-y-auto overflow-x-hidden">
+          {/* Sidebar Header: Logo + SIMKOPDES + Desa Mandiri */}
+          <div
+            className={cn(
+              'h-16 px-5 flex items-center justify-between shrink-0 transition-all duration-300',
+              isCollapsed && 'lg:px-0 lg:justify-center'
+            )}
+          >
+            <div
+              className={cn(
+                'flex items-center gap-3 min-w-0',
+                isCollapsed && 'lg:hidden'
+              )}
+            >
+              <div className="w-9 h-9 rounded-xl bg-[#C8102E] text-white flex items-center justify-center font-bold text-lg shadow-xs shrink-0">
+                S
+              </div>
+              <div className="min-w-0 whitespace-nowrap">
+                <span className="block font-bold text-base tracking-tight text-[#1F2937] leading-tight">
+                  SIMKOPDES
+                </span>
+                <span className="inline-block mt-0.5 px-2 py-0.5 text-[10px] font-semibold bg-gray-100 text-[#6B7280] rounded-md border border-[#E5E7EB]">
+                  Desa Mandiri
+                </span>
+              </div>
+            </div>
+
+            {/* Mobile Close Button */}
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="Tutup Menu"
+              className="lg:hidden p-1.5 rounded-lg text-[#6B7280] hover:bg-gray-100 hover:text-[#1F2937] transition-colors"
+            >
+              <X className="w-5 h-5" />
+            </button>
+
+            {/* Desktop Collapsed Toggle Button */}
+            {isCollapsed && (
+              <button
+                type="button"
+                onClick={onToggleCollapse}
+                aria-label="Buka Sidebar"
+                title="Buka Sidebar"
+                className="hidden lg:flex items-center justify-center p-2 rounded-lg text-[#6B7280] hover:bg-gray-100 hover:text-[#1F2937] transition-colors focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20"
+              >
+                <Menu className="w-5 h-5" />
+              </button>
+            )}
           </div>
 
-          <nav className="flex flex-col gap-1">
-            {navItems.map((item) => {
-              const Icon = item.icon;
+          {/* Navigation Menu */}
+          <div className="p-4 flex-1">
+            <p
+              className={cn(
+                'px-3 mb-3 text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase whitespace-nowrap transition-all duration-200',
+                isCollapsed && 'lg:opacity-0 lg:w-0 lg:h-0 lg:overflow-hidden lg:m-0 lg:p-0'
+              )}
+            >
+              {isPengurus ? 'Menu Pengurus Koperasi' : 'Menu Layanan Anggota'}
+            </p>
 
-              if (item.disabled) {
+            <nav className="space-y-1.5" aria-label="Navigasi Utama">
+              {navItems.map((item) => {
+                const Icon = item.icon;
+
+                if (item.disabled) {
+                  return (
+                    <div
+                      key={item.to}
+                      title={item.label}
+                      className={cn(
+                        'flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm font-medium text-[#6B7280] opacity-60 cursor-not-allowed select-none transition-colors',
+                        isCollapsed && 'lg:justify-center lg:px-0 lg:gap-0'
+                      )}
+                    >
+                      <Icon className="w-5 h-5 shrink-0" />
+                      <span
+                        className={cn(
+                          'truncate transition-all duration-200',
+                          isCollapsed && 'lg:opacity-0 lg:w-0 lg:h-0 lg:overflow-hidden'
+                        )}
+                      >
+                        {item.label}
+                      </span>
+                    </div>
+                  );
+                }
+
                 return (
-                  <div
+                  <NavLink
                     key={item.to}
-                    className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-[#718096] opacity-60 cursor-not-allowed select-none"
-                    title="Modul belum diaktifkan sesuai batasan PRD"
+                    to={item.to}
+                    end={item.to === '/bantuan'}
+                    onClick={onClose}
+                    title={item.label}
+                    className={({ isActive }) =>
+                      cn(
+                        'relative flex items-center gap-3 px-3.5 py-2.5 rounded-lg text-sm transition-colors',
+                        isCollapsed && 'lg:justify-center lg:px-0 lg:gap-0',
+                        isActive
+                          ? 'font-semibold bg-[#FDEAEC] text-[#C8102E]'
+                          : 'font-medium text-[#6B7280] hover:bg-gray-50 hover:text-[#1F2937]'
+                      )
+                    }
                   >
-                    <Icon className="w-5 h-5 flex-shrink-0" />
-                    <span>{item.label}</span>
-                  </div>
+                    {({ isActive }) => (
+                      <>
+                        {isActive && (
+                          <span className="absolute left-0 top-1.5 bottom-1.5 w-1 rounded-r-full bg-[#C8102E]" />
+                        )}
+                        <Icon
+                          className={cn(
+                            'w-5 h-5 shrink-0',
+                            isActive && 'text-[#C8102E]'
+                          )}
+                        />
+                        <span
+                          className={cn(
+                            'truncate transition-all duration-200',
+                            isCollapsed && 'lg:opacity-0 lg:w-0 lg:h-0 lg:overflow-hidden'
+                          )}
+                        >
+                          {item.label}
+                        </span>
+                      </>
+                    )}
+                  </NavLink>
                 );
-              }
-
-              return (
-                <NavLink
-                  key={item.to}
-                  to={item.to}
-                  onClick={onClose}
-                  className={({ isActive }) =>
-                    cn(
-                      'flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors',
-                      isActive
-                        ? 'bg-[#E8F4EF] text-[#176B52] font-semibold'
-                        : 'text-[#526170] hover:bg-[#F1F5F9] hover:text-[#17212B]'
-                    )
-                  }
-                >
-                  <Icon className="w-5 h-5 flex-shrink-0" />
-                  <span>{item.label}</span>
-                </NavLink>
-              );
-            })}
-          </nav>
+              })}
+            </nav>
+          </div>
         </div>
 
-        {/* Footer in sidebar */}
-        <div className="p-3 bg-[#F8FAFC] rounded-lg border border-[#E2E8F0] text-xs text-[#526170]">
-          <p className="font-semibold text-[#17212B] mb-0.5">Koperasi KDKMP</p>
-          <p className="text-[11px] text-[#718096]">SIMKOPDES v1.1 • Berbasis Desa</p>
+        {/* Bottom Cooperative Info Card */}
+        <div className="p-4 border-t border-[#E5E7EB]">
+          <div
+            className={cn(
+              'px-3.5 py-2.5 rounded-xl border border-[#E5E7EB] bg-gray-50/80 flex items-center justify-between gap-2 transition-all duration-300',
+              isCollapsed && 'lg:justify-center lg:px-0 lg:gap-0'
+            )}
+            title="Koperasi KDKMP - SIMKOPDES v1.1 (Sistem Aktif)"
+          >
+            <div
+              className={cn(
+                'min-w-0 whitespace-nowrap transition-all duration-200',
+                isCollapsed && 'lg:opacity-0 lg:w-0 lg:h-0 lg:overflow-hidden'
+              )}
+            >
+              <p className="text-xs font-semibold text-[#1F2937] truncate">Koperasi KDKMP</p>
+              <p className="text-[11px] text-[#6B7280] truncate">SIMKOPDES v1.1</p>
+            </div>
+            <span
+              className="w-2 h-2 rounded-full bg-emerald-500 shrink-0"
+              title="Sistem Aktif"
+            />
+          </div>
         </div>
       </aside>
     </>

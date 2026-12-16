@@ -1,106 +1,115 @@
 import React from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuth } from '../../hooks/useAuth';
-import { Button } from '../ui/Button';
-import { Badge, MemberStatusBadge } from '../ui/Badge';
-import { LogOut, Menu, X, HelpCircle, ShieldCheck } from 'lucide-react';
+import { cn } from '../../utils/cn';
+import { LogOut, PanelLeftClose, Menu } from 'lucide-react';
 
 interface NavbarProps {
-  onToggleMobileSidebar: () => void;
-  isMobileSidebarOpen: boolean;
+  isSidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
 }
 
-export function Navbar({ onToggleMobileSidebar, isMobileSidebarOpen }: NavbarProps) {
-  const { session, profile, member, logout } = useAuth();
+function getInitials(name?: string | null) {
+  if (!name) return 'U';
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase())
+    .join('');
+}
+
+function getPageTitle(pathname: string, isPengurus: boolean): string {
+  if (pathname.startsWith('/pengurus/dashboard')) return 'Ringkasan Pengurus';
+  if (pathname.startsWith('/pengurus/anggota/')) return 'Detail Anggota';
+  if (pathname.startsWith('/pengurus/anggota')) return 'Kelola Anggota';
+  if (pathname.startsWith('/pengurus/transaksi-belanja')) return 'Transaksi Belanja';
+  if (pathname.startsWith('/pengurus/permohonan')) return 'Permohonan Layanan';
+  if (pathname.startsWith('/pengurus/helpdesk')) return 'Helpdesk & Chat';
+  if (pathname.startsWith('/dashboard')) return 'Beranda Anggota';
+  if (pathname.startsWith('/simpanan')) return 'Riwayat Simpanan';
+  if (pathname.startsWith('/belanja')) return 'Riwayat Belanja';
+  if (pathname.startsWith('/profil')) return 'Profil Saya';
+  if (pathname.startsWith('/bantuan/chat')) return 'Layanan Chat Bantuan';
+  if (pathname.startsWith('/bantuan')) return isPengurus ? 'Panduan Pengurus' : 'Pusat Bantuan & FAQ';
+  if (pathname.startsWith('/pinjaman')) return 'Pinjaman';
+  return isPengurus ? 'Ringkasan Pengurus' : 'Beranda Anggota';
+}
+
+export function Navbar({ isSidebarCollapsed, onToggleSidebar }: NavbarProps) {
+  const { session, profile, logout } = useAuth();
   const navigate = useNavigate();
+  const { pathname } = useLocation();
+  const isPengurus = profile?.role === 'pengurus';
 
   const handleLogout = async () => {
     await logout();
     navigate('/login');
   };
 
-  return (
-    <header className="h-16 bg-white border-b border-[#E2E8F0] sticky top-0 z-30 px-4 sm:px-6 flex items-center justify-between">
-      <div className="flex items-center gap-3">
-        {session && (
-          <button
-            type="button"
-            className="p-2 text-[#526170] hover:text-[#17212B] hover:bg-[#F1F5F9] rounded-md lg:hidden focus:outline-none focus:ring-2 focus:ring-[#176B52]"
-            onClick={onToggleMobileSidebar}
-            aria-label={isMobileSidebarOpen ? 'Tutup navigasi' : 'Buka navigasi'}
-          >
-            {isMobileSidebarOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
-          </button>
-        )}
+  const displayName = profile?.nama || session?.user.email || 'Pengguna';
+  const pageTitle = getPageTitle(pathname, isPengurus);
 
-        <Link to="/" className="flex items-center gap-2.5">
-          <div className="w-8 h-8 rounded-lg bg-[#176B52] flex items-center justify-center text-white font-bold text-base shadow-sm">
-            S
-          </div>
-          <div>
-            <span className="font-bold text-lg text-[#17212B] tracking-tight">SIMKOPDES</span>
-            <span className="hidden sm:inline-block ml-2 text-xs font-medium text-[#526170] px-1.5 py-0.5 bg-[#F1F5F9] rounded">
-              Desa Mandiri
-            </span>
-          </div>
-        </Link>
+  return (
+    <header className="sticky top-0 z-30 h-16 bg-white border-b border-[#E5E7EB] px-4 lg:px-6 flex items-center justify-between gap-4">
+      {/* Left: Toggle + Breadcrumb / Active Page Title */}
+      <div className="flex items-center gap-3 min-w-0">
+        <button
+          type="button"
+          id="sidebar-toggle-btn"
+          onClick={onToggleSidebar}
+          aria-label="Toggle Sidebar"
+          title="Toggle Sidebar"
+          className={cn(
+            'p-2 -ml-1 rounded-lg text-[#6B7280] hover:bg-gray-100 hover:text-[#1F2937] transition-colors focus:outline-none focus:ring-2 focus:ring-[#C8102E]/20',
+            isSidebarCollapsed && 'lg:hidden'
+          )}
+        >
+          <PanelLeftClose className="w-5 h-5 hidden lg:block" />
+          <Menu className="w-5 h-5 lg:hidden" />
+        </button>
+
+        <div
+          id="header-nav-divider"
+          className={cn(
+            'h-5 w-px bg-[#E5E7EB] hidden sm:block',
+            isSidebarCollapsed && 'lg:hidden'
+          )}
+        />
+
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="hidden sm:inline text-xs font-medium text-[#6B7280]">
+            {isPengurus ? 'Portal Pengurus' : 'Portal Anggota'}
+          </span>
+          <span className="hidden sm:inline text-xs text-gray-300">/</span>
+          <h2 className="text-sm sm:text-base font-bold text-[#1F2937] tracking-tight truncate">
+            {pageTitle}
+          </h2>
+        </div>
       </div>
 
-      <div className="flex items-center gap-3">
-        <Link to="/bantuan">
-          <Button variant="ghost" size="sm" className="hidden sm:inline-flex text-[#526170]">
-            <HelpCircle className="w-4 h-4 mr-1.5" />
-            Bantuan
-          </Button>
-        </Link>
+      {/* Right: Divider, Profile (Avatar + Name), Minimalist Logout */}
+      <div className="flex items-center gap-2.5 sm:gap-3.5 shrink-0">
+        <div className="h-6 w-px bg-[#E5E7EB]" />
 
-        {session ? (
-          <div className="flex items-center gap-3">
-            <div className="hidden md:flex flex-col items-end text-right">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold text-[#17212B]">
-                  {profile?.nama || session.user.email}
-                </span>
-                {profile?.role === 'pengurus' && (
-                  <Badge variant="info" className="text-[11px] py-0 px-1.5 gap-0.5">
-                    <ShieldCheck className="w-3 h-3 inline" /> Pengurus
-                  </Badge>
-                )}
-              </div>
-              {member && (
-                <div className="flex items-center gap-1.5 text-xs text-[#526170]">
-                  <span>{member.nomor_anggota}</span>
-                  <span>•</span>
-                  <MemberStatusBadge status={member.status} className="py-0 px-1.5 text-[10px]" />
-                </div>
-              )}
-            </div>
+        <div className="flex items-center gap-2.5">
+          <div className="w-8 h-8 rounded-full bg-[#C8102E] text-white flex items-center justify-center text-xs font-bold shadow-xs shrink-0">
+            {getInitials(displayName)}
+          </div>
+          <div className="hidden sm:flex items-center gap-2">
+            <span className="text-sm font-semibold text-[#1F2937]">{displayName}</span>
+          </div>
+        </div>
 
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={handleLogout}
-              className="text-[#B91C1C] hover:bg-[#FEE2E2] hover:text-[#B91C1C] border-[#E2E8F0]"
-              title="Keluar dari akun"
-            >
-              <LogOut className="w-4 h-4 sm:mr-1.5" />
-              <span className="hidden sm:inline">Keluar</span>
-            </Button>
-          </div>
-        ) : (
-          <div className="flex items-center gap-2">
-            <Link to="/login">
-              <Button variant="ghost" size="sm">
-                Masuk
-              </Button>
-            </Link>
-            <Link to="/daftar">
-              <Button variant="primary" size="sm">
-                Daftar
-              </Button>
-            </Link>
-          </div>
-        )}
+        <button
+          type="button"
+          onClick={handleLogout}
+          aria-label="Keluar"
+          title="Keluar"
+          className="p-2 rounded-lg text-[#6B7280] hover:bg-[#FDEAEC] hover:text-[#C8102E] transition-colors"
+        >
+          <LogOut className="w-5 h-5 block" />
+        </button>
       </div>
     </header>
   );

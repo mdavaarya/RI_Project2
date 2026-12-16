@@ -1,11 +1,8 @@
 import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
-import { Eye, EyeOff, LogIn, ArrowRight, ShieldAlert } from 'lucide-react';
+import { Eye, EyeOff, LogIn, User, Users, X } from 'lucide-react';
 import { authService } from '../services/authService';
 
 export function LoginPage() {
@@ -88,133 +85,131 @@ export function LoginPage() {
   };
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-10rem)] py-6 sm:py-12">
-      <div className="w-full max-w-md">
-        <Card className="shadow-md">
-          <CardHeader className="text-center pb-2">
-            <div className="mx-auto w-12 h-12 rounded-xl bg-[#176B52] flex items-center justify-center text-white mb-3 shadow">
-              <LogIn className="w-6 h-6" />
-            </div>
-            <CardTitle className="text-2xl font-bold">Masuk SIMKOPDES</CardTitle>
-            <CardDescription>
-              Masuk untuk mengakses layanan koperasi dan data keanggotaan Anda
-            </CardDescription>
-          </CardHeader>
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8 px-4">
+      <div className="w-full max-w-[420px] bg-white rounded-2xl border border-[#E5E7EB] p-7 sm:p-8 shadow-sm">
+        {/* Top Icon & Title */}
+        <div className="text-center mb-6">
+          <div className="mx-auto w-11 h-11 rounded-xl bg-[#C8102E] flex items-center justify-center text-white mb-3.5 shadow-xs">
+            <LogIn className="w-5 h-5" />
+          </div>
+          <h1 className="text-xl font-bold text-[#1F2937]">Masuk SIMKOPDES</h1>
+        </div>
 
-          <CardContent className="pt-4">
-            {errors.general && (
-              <Alert variant="danger" className="mb-4" title="Gagal Masuk">
-                {errors.general}
-              </Alert>
-            )}
+        {errors.general && (
+          <Alert variant="danger" className="mb-4" title="Gagal Masuk">
+            {errors.general}
+          </Alert>
+        )}
 
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <Input
-                label="Email / Identitas Akun"
-                type="text"
-                placeholder="admin@simkopdes.id atau admin"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                error={errors.email}
-                required
-                autoComplete="username"
-                autoFocus
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              Email / Identitas Akun <span className="text-[#C8102E]">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="nama@email.com"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              autoComplete="username"
+              autoFocus
+              className="w-full h-10 px-3.5 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
+            />
+            {errors.email && <p className="text-xs text-[#C8102E] mt-1">{errors.email}</p>}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              Kata Sandi <span className="text-[#C8102E]">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
+                placeholder="Masukkan kata sandi"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                autoComplete="current-password"
+                className="w-full h-10 pl-3.5 pr-10 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
               />
-
-              <div className="space-y-1">
-                <div className="relative">
-                  <Input
-                    label="Kata Sandi"
-                    type={showPassword ? 'text' : 'password'}
-                    placeholder="Masukkan kata sandi"
-                    value={password}
-                    onChange={(e) => setPassword(e.target.value)}
-                    error={errors.password}
-                    required
-                    autoComplete="current-password"
-                  />
-                  <button
-                    type="button"
-                    className="absolute right-3 top-[34px] text-[#718096] hover:text-[#17212B] focus:outline-none focus:text-[#176B52]"
-                    onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
-                  >
-                    {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
-                  </button>
-                </div>
-                <div className="flex justify-end pt-1">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setShowForgotModal(true);
-                      setForgotStatus(null);
-                      setForgotEmail(email);
-                    }}
-                    className="text-xs text-[#176B52] hover:underline font-medium focus:outline-none"
-                  >
-                    Lupa Kata Sandi?
-                  </button>
-                </div>
-              </div>
-
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full mt-2"
-                size="lg"
-                isLoading={isLoading}
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#1F2937]"
               >
-                Masuk ke Akun
-              </Button>
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {errors.password && <p className="text-xs text-[#C8102E] mt-1">{errors.password}</p>}
 
-              {/* Quick Demo Credentials Panel for testing */}
-              <div className="mt-4 p-3 bg-[#E8F4EF] border border-[#BBF7D0] rounded-lg text-xs text-[#176B52]">
-                <div className="font-semibold mb-1 flex items-center justify-between">
-                  <span>Kredensial Demo untuk Pengujian:</span>
-                </div>
-                <p className="text-[11px] text-[#526170] mb-2 leading-relaxed">
-                  Klik tombol di bawah untuk mengisi otomatis akun pengujian:
-                </p>
-                <div className="flex flex-col sm:flex-row gap-2">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail('admin@simkopdes.id');
-                      setPassword('password123');
-                      setErrors({});
-                    }}
-                    className="flex-1 py-1.5 px-2 bg-white hover:bg-[#F8FAFC] border border-[#BBF7D0] rounded font-semibold text-[11px] text-[#176B52] shadow-sm text-center"
-                  >
-                    👤 Admin / Pengurus (admin)
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setEmail('anggota@simkopdes.id');
-                      setPassword('password123');
-                      setErrors({});
-                    }}
-                    className="flex-1 py-1.5 px-2 bg-white hover:bg-[#F8FAFC] border border-[#BBF7D0] rounded font-semibold text-[11px] text-[#176B52] shadow-sm text-center"
-                  >
-                    👥 Anggota (anggota)
-                  </button>
-                </div>
-              </div>
-            </form>
-          </CardContent>
+            <div className="flex justify-end mt-1.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setShowForgotModal(true);
+                  setForgotStatus(null);
+                  setForgotEmail(email);
+                }}
+                className="text-xs font-semibold text-[#C8102E] hover:underline"
+              >
+                Lupa Kata Sandi?
+              </button>
+            </div>
+          </div>
 
-          <CardFooter className="flex flex-col gap-3 text-center justify-center bg-[#F8FAFC] py-4">
-            <p className="text-sm text-[#526170]">
-              Belum terdaftar sebagai anggota koperasi?
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full h-10 rounded-lg bg-[#C8102E] hover:bg-[#8F0E21] text-white text-sm font-semibold transition-colors disabled:opacity-60"
+          >
+            {isLoading ? 'Memproses...' : 'Masuk ke Akun'}
+          </button>
+
+          {/* Quick Demo Credentials Box */}
+          <div className="mt-4 p-3.5 bg-[#FDF2F4] border border-[#F9D0D7] rounded-xl text-xs">
+            <p className="font-bold text-[#1F2937]">Kredensial Demo untuk Pengujian:</p>
+            <p className="text-[11px] text-[#6B7280] mt-0.5 mb-2.5">
+              Klik tombol di bawah untuk mengisi otomatis akun pengujian:
             </p>
-            <Link to="/daftar" className="w-full">
-              <Button variant="outline" className="w-full" size="md">
-                Daftar Anggota Baru
-                <ArrowRight className="w-4 h-4 ml-2" />
-              </Button>
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('admin@simkopdes.id');
+                  setPassword('password123');
+                  setErrors({});
+                }}
+                className="py-2 px-2.5 bg-white hover:bg-gray-50 border border-[#E5E7EB] rounded-lg font-medium text-[11px] text-[#1F2937] flex items-center justify-center gap-1.5 truncate transition-colors"
+                title="Admin / Pengurus (admin)"
+              >
+                <User className="w-3.5 h-3.5 text-[#C8102E] shrink-0" />
+                <span className="truncate">Admin / Pengurus</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setEmail('anggota@simkopdes.id');
+                  setPassword('password123');
+                  setErrors({});
+                }}
+                className="py-2 px-2.5 bg-white hover:bg-gray-50 border border-[#F9D0D7] rounded-lg font-medium text-[11px] text-[#1F2937] flex items-center justify-center gap-1.5 truncate transition-colors"
+                title="Anggota (anggota)"
+              >
+                <Users className="w-3.5 h-3.5 text-[#C8102E] shrink-0" />
+                <span className="truncate">Anggota (anggota)</span>
+              </button>
+            </div>
+          </div>
+        </form>
+
+        <div className="mt-6 pt-5 border-t border-[#E5E7EB] text-center">
+          <p className="text-xs text-[#6B7280]">
+            Belum terdaftar sebagai anggota koperasi?{' '}
+            <Link to="/daftar" className="font-semibold text-[#C8102E] hover:underline">
+              Daftar sekarang
             </Link>
-          </CardFooter>
-        </Card>
+          </p>
+        </div>
       </div>
 
       {/* Forgot Password Modal */}
@@ -225,11 +220,20 @@ export function LoginPage() {
           aria-modal="true"
           aria-labelledby="forgot-title"
         >
-          <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl animate-in fade-in zoom-in-95">
-            <h4 id="forgot-title" className="text-lg font-bold text-[#17212B] mb-2">
-              Pemulihan Kata Sandi
-            </h4>
-            <p className="text-xs text-[#526170] mb-4 leading-relaxed">
+          <div className="bg-white rounded-xl max-w-sm w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-2">
+              <h4 id="forgot-title" className="text-base font-bold text-[#1F2937]">
+                Pemulihan Kata Sandi
+              </h4>
+              <button
+                type="button"
+                onClick={() => setShowForgotModal(false)}
+                className="text-[#6B7280] hover:text-[#1F2937]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <p className="text-xs text-[#6B7280] mb-4 leading-relaxed">
               Masukkan alamat email Anda yang terdaftar. Sistem akan mengirim instruksi untuk membuat kata sandi baru.
             </p>
 
@@ -240,30 +244,32 @@ export function LoginPage() {
             )}
 
             <form onSubmit={handleForgotPassword} className="space-y-4">
-              <Input
-                label="Email Terdaftar"
-                type="email"
-                placeholder="nama@email.com"
-                value={forgotEmail}
-                onChange={(e) => setForgotEmail(e.target.value)}
-                required
-              />
-              <div className="flex gap-2 justify-end pt-2">
-                <Button
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Email Terdaftar</label>
+                <input
+                  type="email"
+                  placeholder="nama@email.com"
+                  value={forgotEmail}
+                  onChange={(e) => setForgotEmail(e.target.value)}
+                  required
+                  className="w-full h-10 px-3 text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
+                />
+              </div>
+              <div className="flex justify-end gap-2">
+                <button
                   type="button"
-                  variant="outline"
                   onClick={() => setShowForgotModal(false)}
-                  disabled={isForgotLoading}
+                  className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold text-[#6B7280]"
                 >
-                  Tutup
-                </Button>
-                <Button
+                  Batal
+                </button>
+                <button
                   type="submit"
-                  variant="primary"
-                  isLoading={isForgotLoading}
+                  disabled={isForgotLoading}
+                  className="px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21]"
                 >
-                  Kirim Instruksi
-                </Button>
+                  {isForgotLoading ? 'Mengirim...' : 'Kirim Instruksi'}
+                </button>
               </div>
             </form>
           </div>

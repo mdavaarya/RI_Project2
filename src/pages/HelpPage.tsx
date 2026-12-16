@@ -1,19 +1,26 @@
 import React, { useEffect, useState } from 'react';
+import { useAuth } from '../hooks/useAuth';
 import { helpService } from '../services/helpService';
 import { HelpContent } from '../types';
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
+import { dataCache } from '../utils/dataCache';
+import { Card, CardContent } from '../components/ui/Card';
 import { LoadingState } from '../components/access/LoadingState';
-import { HelpCircle, ChevronDown, ChevronUp, BookOpen, ShieldCheck, PhoneCall } from 'lucide-react';
+import { ChevronDown, ChevronUp, BookOpen, PhoneCall } from 'lucide-react';
 
 export function HelpPage() {
-  const [helpList, setHelpList] = useState<HelpContent[]>([]);
-  const [loading, setLoading] = useState(true);
+  const { profile } = useAuth();
+  const isPengurus = profile?.role === 'pengurus';
+  const cachedHelp = dataCache.get<HelpContent[]>('help:contents:all');
+  const [helpList, setHelpList] = useState<HelpContent[]>(cachedHelp || []);
+  const [loading, setLoading] = useState(!cachedHelp);
   const [openIds, setOpenIds] = useState<Record<string, boolean>>({ h1: true, h2: true });
 
   useEffect(() => {
     let isMounted = true;
     async function load() {
-      setLoading(true);
+      if (!dataCache.get('help:contents:all')) {
+        setLoading(true);
+      }
       try {
         const data = await helpService.getHelpContents();
         if (isMounted) setHelpList(data);
@@ -55,11 +62,11 @@ export function HelpPage() {
               <button
                 type="button"
                 onClick={() => toggle(item.id)}
-                className="w-full px-5 py-4 text-left flex items-center justify-between hover:bg-[#F8FAFC] transition-colors focus:outline-none focus:ring-2 focus:ring-[#176B52]"
+                className="w-full px-5 py-4 text-left flex items-center justify-between hover:bg-[#F8FAFC] transition-colors focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                 aria-expanded={isOpen}
               >
                 <div className="flex items-center gap-3">
-                  <BookOpen className="w-4 h-4 text-[#176B52] flex-shrink-0" />
+                  <BookOpen className="w-4 h-4 text-[#C8102E] flex-shrink-0" />
                   <span className="font-semibold text-sm text-[#17212B]">{item.judul}</span>
                 </div>
                 {isOpen ? (
@@ -80,9 +87,9 @@ export function HelpPage() {
       </div>
 
       {/* Honest Helpdesk Info (per PRD v1.1 scope control, avoiding fake contact numbers) */}
-      <Card className="bg-[#E8F4EF] border-[#BBF7D0]">
+      <Card className="bg-[#FDF2F4] border-[#F9D0D7]">
         <CardContent className="p-5 flex items-start gap-4">
-          <div className="w-10 h-10 rounded-full bg-[#176B52] text-white flex items-center justify-center flex-shrink-0">
+          <div className="w-10 h-10 rounded-full bg-[#C8102E] text-white flex items-center justify-center flex-shrink-0">
             <PhoneCall className="w-5 h-5" />
           </div>
           <div>

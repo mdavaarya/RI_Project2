@@ -30,6 +30,10 @@ export interface Member {
   nik: string;
   alamat: string;
   domisili_desa?: string;
+  pekerjaan?: string;
+  ktp_verified?: boolean;
+  ktp_verified_at?: string;
+  face_match_score?: number;
   status: MemberStatus;
   tanggal_daftar: string;
   profile?: Profile;
@@ -127,4 +131,21 @@ export interface HelpdeskMessage {
   sender_name: string;
   message: string;
   tanggal_kirim: string;
+}
+
+// Transaksi Belanja Anggota (Pengurus & Detail Anggota)
+export type ShoppingStatus = 'selesai' | 'diproses' | 'dibatalkan';
+
+export interface ShoppingTransaction {
+  id: string;
+  no_struk: string;
+  member_id: string;
+  nama_anggota: string;
+  nomor_anggota: string;
+  tanggal: string;
+  item_kategori: string;
+  total_belanja: number;
+  poin_shu: number;
+  status: ShoppingStatus;
+  catatan?: string;
 }

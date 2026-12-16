@@ -1,5 +1,6 @@
 import { supabase, isConfigured } from './supabase';
 import { Profile, Member } from '../types';
+import { dataCache } from '../utils/dataCache';
 
 export interface UserSession {
   user: {
@@ -172,6 +173,18 @@ export const authService = {
       cleanIdent === 'pengurus' ||
       cleanIdent === 'anggota' ||
       cleanIdent.endsWith('@simkopdes.id');
+
+    // Handle demo credentials locally first to avoid noisy 400/401 requests to Supabase
+    if (isDemoIdentity) {
+      const demoRes = checkLocalDemoStore(cleanIdent, password);
+      if (demoRes.session) {
+        dataCache.invalidate();
+        return demoRes;
+      }
+      if (!cleanIdent.includes('@')) {
+        return demoRes;
+      }
+    }
 
     if (isConfigured) {
       // Only call Supabase if email contains '@' and is not a plain alias
@@ -393,6 +406,7 @@ export const authService = {
    * Logout user
    */
   async logout(): Promise<void> {
+    dataCache.invalidate();
     if (isConfigured) {
       await supabase.auth.signOut();
     }

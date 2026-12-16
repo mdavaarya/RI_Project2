@@ -4,34 +4,52 @@ import { useAuth } from '../hooks/useAuth';
 import { accountActionService } from '../services/accountActionService';
 import { memberService } from '../services/memberService';
 import { DomisiliTransferRequest, AccountDeletionRequest } from '../types';
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
+import { dataCache } from '../utils/dataCache';
 import { Alert } from '../components/ui/Alert';
 import { LoadingState } from '../components/access/LoadingState';
 import { formatIndonesianDate } from '../utils/formatters';
-import { ArrowRightLeft, Trash2, CheckCircle, XCircle, Clock } from 'lucide-react';
+import { ArrowRightLeft, Trash2, Search, X } from 'lucide-react';
+
+function getInitials(name: string) {
+  return name
+    .split(' ')
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((n) => n[0]?.toUpperCase())
+    .join('');
+}
 
 export function ManageRequestsPage() {
   const { profile } = useAuth();
+  const cachedDom = dataCache.get<DomisiliTransferRequest[]>('actions:domisili:all');
+  const cachedDel = dataCache.get<AccountDeletionRequest[]>('actions:deletion:all');
+  const hasCache = cachedDom !== undefined && cachedDel !== undefined;
+
   const [activeTab, setActiveTab] = useState<'domisili' | 'deletion'>('domisili');
-  const [domisiliList, setDomisiliList] = useState<DomisiliTransferRequest[]>([]);
-  const [deletionList, setDeletionList] = useState<AccountDeletionRequest[]>([]);
-  const [loading, setLoading] = useState(true);
+  const [statusFilter, setStatusFilter] = useState<'all' | 'menunggu' | 'disetujui' | 'ditolak'>('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [domisiliList, setDomisiliList] = useState<DomisiliTransferRequest[]>(cachedDom || []);
+  const [deletionList, setDeletionList] = useState<AccountDeletionRequest[]>(cachedDel || []);
+  const [loading, setLoading] = useState(!hasCache);
   const [actionLoading, setActionLoading] = useState(false);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
+  const [detailModal, setDetailModal] = useState<{
+    type: 'domisili' | 'deletion';
+    item: DomisiliTransferRequest | AccountDeletionRequest;
+  } | null>(null);
 
-  // Guard: only pengurus
   if (profile && profile.role !== 'pengurus') {
     return <Navigate to="/dashboard" replace />;
   }
 
-  const loadData = async () => {
-    setLoading(true);
+  const loadData = async (force = false) => {
+    if (!dataCache.get('actions:domisili:all') || !dataCache.get('actions:deletion:all')) {
+      setLoading(true);
+    }
     try {
       const [domData, delData] = await Promise.all([
-        accountActionService.getDomisiliTransferRequests(),
-        accountActionService.getDeletionRequests(),
+        accountActionService.getDomisiliTransferRequests(undefined, force),
+        accountActionService.getDeletionRequests(undefined, force),
       ]);
       setDomisiliList(domData);
       setDeletionList(delData);
@@ -51,33 +69,28 @@ export function ManageRequestsPage() {
       const res = await accountActionService.updateDomisiliStatus(
         req.id,
         status,
-        status === 'disetujui' ? 'Perpindahan domisili diverifikasi dan disetujui.' : 'Ditolak karena berkas belum lengkap.'
+        status === 'disetujui'
+          ? 'Perpindahan domisili diverifikasi dan disetujui.'
+          : 'Ditolak karena berkas belum lengkap.'
       );
 
       if (res.success) {
-        // If approved, update member's domisili_desa in memberService/localStore
         if (status === 'disetujui') {
-          const members = await memberService.getAllMembers();
-          const targetMem = members.find((m) => m.id === req.member_id);
-          if (targetMem) {
-            targetMem.domisili_desa = req.desa_tujuan;
-            const dataStr = localStorage.getItem('simkopdes_local_store');
-            if (dataStr) {
-              const store = JSON.parse(dataStr);
-              const idx = store.members.findIndex((m: any) => m.id === req.member_id);
-              if (idx !== -1) {
-                store.members[idx].domisili_desa = req.desa_tujuan;
-                localStorage.setItem('simkopdes_local_store', JSON.stringify(store));
-              }
+          const dataStr = localStorage.getItem('simkopdes_local_store');
+          if (dataStr) {
+            const store = JSON.parse(dataStr);
+            const idx = store.members.findIndex((m: any) => m.id === req.member_id);
+            if (idx !== -1) {
+              store.members[idx].domisili_desa = req.desa_tujuan;
+              localStorage.setItem('simkopdes_local_store', JSON.stringify(store));
             }
           }
         }
-
         setFeedback({
           type: 'success',
           message: `Permohonan perpindahan domisili ${req.nama_anggota} berhasil ${status}.`,
         });
-        await loadData();
+        await loadData(true);
       } else {
         setFeedback({ type: 'danger', message: res.error || 'Gagal memproses permohonan.' });
       }
@@ -93,20 +106,20 @@ export function ManageRequestsPage() {
       const res = await accountActionService.updateDeletionStatus(
         req.id,
         status,
-        status === 'disetujui' ? 'Penutupan akun disetujui. Keanggotaan dinonaktifkan.' : 'Penutupan akun ditolak.'
+        status === 'disetujui'
+          ? 'Penutupan akun disetujui. Keanggotaan dinonaktifkan.'
+          : 'Penutupan akun ditolak.'
       );
 
       if (res.success) {
-        // If approved, deactivate member
         if (status === 'disetujui') {
           await memberService.updateMemberStatus(req.member_id, 'nonaktif');
         }
-
         setFeedback({
           type: 'success',
           message: `Pengajuan penghapusan akun ${req.nama_anggota} berhasil ${status}.`,
         });
-        await loadData();
+        await loadData(true);
       } else {
         setFeedback({ type: 'danger', message: res.error || 'Gagal memproses pengajuan.' });
       }
@@ -116,205 +129,347 @@ export function ManageRequestsPage() {
   };
 
   if (loading) {
-    return <LoadingState message="Memuat daftar permohonan anggota..." />;
+    return <LoadingState message="Memuat daftar permohonan layanan..." />;
   }
 
-  const pendingDomisiliCount = domisiliList.filter((d) => d.status === 'menunggu').length;
-  const pendingDeletionCount = deletionList.filter((d) => d.status === 'menunggu').length;
+  const q = searchTerm.toLowerCase();
+  const filteredDomisili = domisiliList.filter((item) => {
+    const matchStatus = statusFilter === 'all' || item.status === statusFilter;
+    const matchSearch =
+      !q ||
+      item.nama_anggota.toLowerCase().includes(q) ||
+      item.nomor_anggota.toLowerCase().includes(q);
+    return matchStatus && matchSearch;
+  });
+
+  const filteredDeletion = deletionList.filter((item) => {
+    const matchStatus = statusFilter === 'all' || item.status === statusFilter;
+    const matchSearch =
+      !q ||
+      item.nama_anggota.toLowerCase().includes(q) ||
+      item.nomor_anggota.toLowerCase().includes(q);
+    return matchStatus && matchSearch;
+  });
+
+  const renderStatusBadge = (status: 'menunggu' | 'disetujui' | 'ditolak') => {
+    if (status === 'menunggu') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FEF3C7] text-[#B45309]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#D97706]" />
+          Menunggu
+        </span>
+      );
+    }
+    if (status === 'disetujui') {
+      return (
+        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#DCFCE7] text-[#15803D]">
+          <span className="w-1.5 h-1.5 rounded-full bg-[#15803D]" />
+          Disetujui
+        </span>
+      );
+    }
+    return (
+      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-[#FEE2E2] text-[#B91C1C]">
+        <span className="w-1.5 h-1.5 rounded-full bg-[#DC2626]" />
+        Ditolak
+      </span>
+    );
+  };
 
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold text-[#17212B]">Permohonan Layanan Anggota</h1>
         <p className="text-sm text-[#526170] mt-1">
-          Tinjau dan verifikasi pengajuan perpindahan domisili koperasi serta permohonan penghapusan akun
+          Verifikasi pengajuan pindah domisili dan penghapusan akun anggota.
         </p>
       </div>
 
-      {feedback && (
-        <Alert variant={feedback.type} className="mb-4">
-          {feedback.message}
-        </Alert>
-      )}
+      {feedback && <Alert variant={feedback.type}>{feedback.message}</Alert>}
 
-      {/* Tabs */}
-      <div className="flex gap-2 border-b border-[#E2E8F0] pb-2">
+      {/* Underline Tabs */}
+      <div className="flex gap-6 border-b border-[#E2E8F0]">
         <button
           type="button"
           onClick={() => setActiveTab('domisili')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+          className={`pb-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === 'domisili'
-              ? 'bg-[#176B52] text-white'
-              : 'text-[#526170] hover:bg-[#F1F5F9]'
+              ? 'border-[#C8102E] text-[#C8102E]'
+              : 'border-transparent text-[#526170] hover:text-[#17212B]'
           }`}
         >
           <ArrowRightLeft className="w-4 h-4" />
           Pindah Domisili
-          {pendingDomisiliCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 bg-[#FEF3C7] text-[#A16207] rounded-full text-xs">
-              {pendingDomisiliCount}
-            </span>
-          )}
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+              activeTab === 'domisili'
+                ? 'bg-[#FDF2F4] text-[#C8102E]'
+                : 'bg-[#F1F5F9] text-[#526170]'
+            }`}
+          >
+            {domisiliList.length}
+          </span>
         </button>
 
         <button
           type="button"
           onClick={() => setActiveTab('deletion')}
-          className={`flex items-center gap-2 px-4 py-2 text-sm font-semibold rounded-lg transition-colors ${
+          className={`pb-3 text-sm font-semibold flex items-center gap-2 border-b-2 transition-colors ${
             activeTab === 'deletion'
-              ? 'bg-[#B91C1C] text-white'
-              : 'text-[#526170] hover:bg-[#F1F5F9]'
+              ? 'border-[#C8102E] text-[#C8102E]'
+              : 'border-transparent text-[#526170] hover:text-[#17212B]'
           }`}
         >
           <Trash2 className="w-4 h-4" />
           Penghapusan Akun
-          {pendingDeletionCount > 0 && (
-            <span className="ml-1 px-1.5 py-0.2 bg-[#FEE2E2] text-[#B91C1C] rounded-full text-xs">
-              {pendingDeletionCount}
-            </span>
-          )}
+          <span
+            className={`px-2 py-0.5 rounded-full text-xs font-bold ${
+              activeTab === 'deletion'
+                ? 'bg-[#FDF2F4] text-[#C8102E]'
+                : 'bg-[#F1F5F9] text-[#526170]'
+            }`}
+          >
+            {deletionList.length}
+          </span>
         </button>
       </div>
 
-      {/* Tab 1: Domisili Transfers */}
-      {activeTab === 'domisili' && (
-        <Card>
-          <CardHeader className="pb-3 border-b border-[#E2E8F0]">
-            <CardTitle className="text-base font-bold">Daftar Pengajuan Pindah Domisili Koperasi</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {domisiliList.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#718096]">
-                Belum ada pengajuan perpindahan domisili dari anggota.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[#F8FAFC] text-xs font-semibold text-[#526170] uppercase border-b border-[#E2E8F0]">
-                    <tr>
-                      <th className="px-6 py-3">Nama & No. Anggota</th>
-                      <th className="px-6 py-3">Desa Asal ➔ Tujuan</th>
-                      <th className="px-6 py-3">Alasan</th>
-                      <th className="px-6 py-3">Status</th>
-                      <th className="px-6 py-3 text-right">Aksi</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {domisiliList.map((req) => (
-                      <tr key={req.id} className="hover:bg-[#F8FAFC]">
-                        <td className="px-6 py-4">
-                          <p className="font-semibold text-[#17212B]">{req.nama_anggota}</p>
-                          <p className="text-xs font-mono text-[#526170]">{req.nomor_anggota}</p>
-                        </td>
-                        <td className="px-6 py-4 text-xs font-semibold text-[#176B52]">
-                          {req.desa_asal} ➔ {req.desa_tujuan}
-                        </td>
-                        <td className="px-6 py-4 text-xs text-[#526170] max-w-xs">
-                          {req.alasan}
-                        </td>
-                        <td className="px-6 py-4">
-                          {req.status === 'menunggu' && <Badge variant="warning">Menunggu</Badge>}
-                          {req.status === 'disetujui' && <Badge variant="success">Disetujui</Badge>}
-                          {req.status === 'ditolak' && <Badge variant="danger">Ditolak</Badge>}
-                        </td>
-                        <td className="px-6 py-4 text-right space-x-2">
-                          {req.status === 'menunggu' && (
-                            <>
-                              <Button
-                                variant="primary"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleDomisiliAction(req, 'disetujui')}
-                              >
-                                <CheckCircle className="w-3.5 h-3.5 mr-1" />
-                                Setujui Pindah
-                              </Button>
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleDomisiliAction(req, 'ditolak')}
-                              >
-                                <XCircle className="w-3.5 h-3.5 mr-1" />
-                                Tolak
-                              </Button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      )}
+      {/* Filter Pills + Search */}
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          {[
+            { id: 'all', label: 'Semua' },
+            { id: 'menunggu', label: 'Menunggu' },
+            { id: 'disetujui', label: 'Disetujui' },
+            { id: 'ditolak', label: 'Ditolak' },
+          ].map((pill) => (
+            <button
+              key={pill.id}
+              type="button"
+              onClick={() => setStatusFilter(pill.id as any)}
+              className={`px-4 py-1.5 rounded-full text-xs font-semibold transition-colors ${
+                statusFilter === pill.id
+                  ? 'bg-[#C8102E] text-white'
+                  : 'bg-white border border-[#E2E8F0] text-[#526170] hover:bg-[#F8FAFC]'
+              }`}
+            >
+              {pill.label}
+            </button>
+          ))}
+        </div>
 
-      {/* Tab 2: Account Deletions */}
-      {activeTab === 'deletion' && (
-        <Card className="border-[#FECACA]">
-          <CardHeader className="pb-3 border-b border-[#FEE2E2] bg-[#FFF5F5]">
-            <CardTitle className="text-base font-bold text-[#B91C1C]">Daftar Pengajuan Penghapusan Akun</CardTitle>
-          </CardHeader>
-          <CardContent className="p-0">
-            {deletionList.length === 0 ? (
-              <div className="p-8 text-center text-xs text-[#718096]">
-                Tidak ada permohonan penghapusan akun yang tertunda.
-              </div>
-            ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full text-left text-sm">
-                  <thead className="bg-[#F8FAFC] text-xs font-semibold text-[#526170] uppercase border-b border-[#E2E8F0]">
-                    <tr>
-                      <th className="px-6 py-3">Nama Anggota</th>
-                      <th className="px-6 py-3">No. Anggota</th>
-                      <th className="px-6 py-3">Alasan Penutupan</th>
-                      <th className="px-6 py-3">Status</th>
-                      <th className="px-6 py-3 text-right">Aksi</th>
+        <div className="relative w-full sm:w-64">
+          <Search className="w-4 h-4 text-[#94A3B8] absolute left-3 top-1/2 -translate-y-1/2" />
+          <input
+            type="text"
+            value={searchTerm}
+            onChange={(e) => setSearchTerm(e.target.value)}
+            placeholder="Cari nama atau no. anggota..."
+            className="w-full pl-9 pr-3 py-2 text-xs bg-white border border-[#E2E8F0] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
+          />
+        </div>
+      </div>
+
+      {/* Table Card */}
+      <div className="bg-white rounded-xl border border-[#E2E8F0] shadow-xs overflow-hidden">
+        <div className="px-6 py-4 border-b border-[#E2E8F0]">
+          <h2 className="text-sm font-bold text-[#17212B]">Daftar Pengajuan</h2>
+        </div>
+
+        {activeTab === 'domisili' ? (
+          filteredDomisili.length === 0 ? (
+            <div className="p-10 text-center text-sm text-[#718096]">
+              Belum ada pengajuan perpindahan domisili.
+            </div>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-left border-collapse">
+                <thead>
+                  <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#718096] uppercase tracking-wider bg-[#F8FAFC]">
+                    <th className="py-3 px-6">Anggota</th>
+                    <th className="py-3 px-4">Perpindahan Domisili</th>
+                    <th className="py-3 px-4">Tanggal</th>
+                    <th className="py-3 px-4">Status</th>
+                    <th className="py-3 px-6 text-right">Aksi</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-[#E2E8F0] text-sm">
+                  {filteredDomisili.map((req) => (
+                    <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
+                      <td className="py-4 px-6">
+                        <div className="flex items-center gap-3">
+                          <div className="w-9 h-9 rounded-full bg-[#FCE7EA] text-[#C8102E] text-xs font-bold flex items-center justify-center shrink-0">
+                            {getInitials(req.nama_anggota)}
+                          </div>
+                          <div>
+                            <p className="font-semibold text-[#17212B]">{req.nama_anggota}</p>
+                            <p className="text-xs font-mono text-[#718096]">{req.nomor_anggota}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="py-4 px-4 text-sm text-[#526170]">
+                        <span>{req.desa_asal}</span>
+                        <span className="mx-1.5 text-[#94A3B8]">→</span>
+                        <strong className="text-[#17212B]">{req.desa_tujuan}</strong>
+                      </td>
+                      <td className="py-4 px-4 text-xs text-[#526170]">
+                        {formatIndonesianDate(req.tanggal_pengajuan)}
+                      </td>
+                      <td className="py-4 px-4">{renderStatusBadge(req.status)}</td>
+                      <td className="py-4 px-6 text-right">
+                        {req.status === 'menunggu' ? (
+                          <div className="inline-flex items-center gap-2">
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={() => handleDomisiliAction(req, 'disetujui')}
+                              className="px-3 py-1 rounded-md text-xs font-semibold border border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]"
+                            >
+                              Setujui
+                            </button>
+                            <button
+                              type="button"
+                              disabled={actionLoading}
+                              onClick={() => handleDomisiliAction(req, 'ditolak')}
+                              className="px-3 py-1 rounded-md text-xs font-semibold border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2]"
+                            >
+                              Tolak
+                            </button>
+                          </div>
+                        ) : (
+                          <button
+                            type="button"
+                            onClick={() => setDetailModal({ type: 'domisili', item: req })}
+                            className="px-3 py-1 rounded-md text-xs font-semibold border border-[#E2E8F0] text-[#526170] hover:bg-[#F1F5F9]"
+                          >
+                            Detail
+                          </button>
+                        )}
+                      </td>
                     </tr>
-                  </thead>
-                  <tbody className="divide-y divide-[#E2E8F0]">
-                    {deletionList.map((req) => (
-                      <tr key={req.id} className="hover:bg-[#F8FAFC]">
-                        <td className="px-6 py-4 font-semibold text-[#17212B]">{req.nama_anggota}</td>
-                        <td className="px-6 py-4 font-mono text-xs text-[#526170]">{req.nomor_anggota}</td>
-                        <td className="px-6 py-4 text-xs text-[#526170] max-w-sm">{req.alasan}</td>
-                        <td className="px-6 py-4">
-                          {req.status === 'menunggu' && <Badge variant="warning">Menunggu Verifikasi</Badge>}
-                          {req.status === 'disetujui' && <Badge variant="danger">Akun Ditutup</Badge>}
-                          {req.status === 'ditolak' && <Badge variant="default">Ditolak</Badge>}
-                        </td>
-                        <td className="px-6 py-4 text-right space-x-2">
-                          {req.status === 'menunggu' && (
-                            <>
-                              <Button
-                                variant="danger"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleDeletionAction(req, 'disetujui')}
-                              >
-                                Setujui & Tutup Akun
-                              </Button>
-                              <Button
-                                variant="outline"
-                                size="sm"
-                                disabled={actionLoading}
-                                onClick={() => handleDeletionAction(req, 'ditolak')}
-                              >
-                                Tolak
-                              </Button>
-                            </>
-                          )}
-                        </td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )
+        ) : filteredDeletion.length === 0 ? (
+          <div className="p-10 text-center text-sm text-[#718096]">
+            Belum ada pengajuan penghapusan akun.
+          </div>
+        ) : (
+          <div className="overflow-x-auto">
+            <table className="w-full text-left border-collapse">
+              <thead>
+                <tr className="border-b border-[#E2E8F0] text-[11px] font-semibold text-[#718096] uppercase tracking-wider bg-[#F8FAFC]">
+                  <th className="py-3 px-6">Anggota</th>
+                  <th className="py-3 px-4">Alasan Penghapusan</th>
+                  <th className="py-3 px-4">Tanggal</th>
+                  <th className="py-3 px-4">Status</th>
+                  <th className="py-3 px-6 text-right">Aksi</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-[#E2E8F0] text-sm">
+                {filteredDeletion.map((req) => (
+                  <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
+                    <td className="py-4 px-6">
+                      <div className="flex items-center gap-3">
+                        <div className="w-9 h-9 rounded-full bg-[#FCE7EA] text-[#C8102E] text-xs font-bold flex items-center justify-center shrink-0">
+                          {getInitials(req.nama_anggota)}
+                        </div>
+                        <div>
+                          <p className="font-semibold text-[#17212B]">{req.nama_anggota}</p>
+                          <p className="text-xs font-mono text-[#718096]">{req.nomor_anggota}</p>
+                        </div>
+                      </div>
+                    </td>
+                    <td className="py-4 px-4 text-sm text-[#526170] max-w-xs truncate">
+                      {req.alasan}
+                    </td>
+                    <td className="py-4 px-4 text-xs text-[#526170]">
+                      {formatIndonesianDate(req.tanggal_pengajuan)}
+                    </td>
+                    <td className="py-4 px-4">{renderStatusBadge(req.status)}</td>
+                    <td className="py-4 px-6 text-right">
+                      {req.status === 'menunggu' ? (
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={actionLoading}
+                            onClick={() => handleDeletionAction(req, 'disetujui')}
+                            className="px-3 py-1 rounded-md text-xs font-semibold border border-[#BBF7D0] bg-[#F0FDF4] text-[#15803D] hover:bg-[#DCFCE7]"
+                          >
+                            Setujui
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionLoading}
+                            onClick={() => handleDeletionAction(req, 'ditolak')}
+                            className="px-3 py-1 rounded-md text-xs font-semibold border border-[#FECACA] bg-[#FEF2F2] text-[#B91C1C] hover:bg-[#FEE2E2]"
+                          >
+                            Tolak
+                          </button>
+                        </div>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => setDetailModal({ type: 'deletion', item: req })}
+                          className="px-3 py-1 rounded-md text-xs font-semibold border border-[#E2E8F0] text-[#526170] hover:bg-[#F1F5F9]"
+                        >
+                          Detail
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+
+      {/* Detail Modal */}
+      {detailModal && (
+        <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#17212B]">Detail Permohonan</h3>
+              <button
+                type="button"
+                onClick={() => setDetailModal(null)}
+                className="p-1 text-[#718096] hover:text-[#17212B]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+            <div className="space-y-3 text-sm">
+              <div>
+                <p className="text-xs text-[#718096]">Nama Anggota</p>
+                <p className="font-semibold text-[#17212B]">
+                  {detailModal.item.nama_anggota} ({detailModal.item.nomor_anggota})
+                </p>
               </div>
-            )}
-          </CardContent>
-        </Card>
+              <div>
+                <p className="text-xs text-[#718096]">Alasan</p>
+                <p className="text-[#17212B]">{detailModal.item.alasan}</p>
+              </div>
+              {detailModal.item.catatan_pengurus && (
+                <div>
+                  <p className="text-xs text-[#718096]">Catatan Pengurus</p>
+                  <p className="text-[#17212B]">{detailModal.item.catatan_pengurus}</p>
+                </div>
+              )}
+            </div>
+            <div className="mt-6 flex justify-end">
+              <button
+                type="button"
+                onClick={() => setDetailModal(null)}
+                className="px-4 py-2 rounded-lg border border-[#E2E8F0] text-xs font-semibold text-[#17212B] hover:bg-[#F8FAFC]"
+              >
+                Tutup
+              </button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -17,10 +17,13 @@ export function NotFoundPage() {
           Halaman yang Anda tuju tidak tersedia atau telah dipindahkan.
         </p>
         <Link to="/">
-          <Button variant="primary">
+          <button
+            type="button"
+            className="inline-flex items-center px-4 py-2.5 rounded-lg bg-[#C8102E] hover:bg-[#8F0E21] text-white text-sm font-semibold transition-colors"
+          >
             <Home className="w-4 h-4 mr-2" />
             Kembali ke Halaman Utama
-          </Button>
+          </button>
         </Link>
       </Card>
     </div>

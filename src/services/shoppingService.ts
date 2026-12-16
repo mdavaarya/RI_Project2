@@ -1,0 +1,87 @@
+import { ShoppingTransaction, ShoppingStatus } from '../types';
+import { dataCache } from '../utils/dataCache';
+
+const SHOPPING_KEY = 'simkopdes_shopping_transactions';
+
+function getLocalShopping(): ShoppingTransaction[] {
+  const raw = localStorage.getItem(SHOPPING_KEY);
+  if (!raw) return [];
+  try {
+    return JSON.parse(raw);
+  } catch {
+    return [];
+  }
+}
+
+function saveLocalShopping(items: ShoppingTransaction[]): void {
+  localStorage.setItem(SHOPPING_KEY, JSON.stringify(items));
+}
+
+export const shoppingService = {
+  /**
+   * Get all shopping transactions (empty array by default until seeded or created)
+   */
+  async getAllTransactions(force = false): Promise<ShoppingTransaction[]> {
+    return dataCache.fetch(
+      'shopping:all',
+      async () => getLocalShopping(),
+      { force }
+    );
+  },
+
+  /**
+   * Get shopping transactions for a specific member
+   */
+  async getTransactionsByMemberId(memberId: string, force = false): Promise<ShoppingTransaction[]> {
+    if (!memberId) return [];
+    const all = await this.getAllTransactions(force);
+    return all.filter((tx) => tx.member_id === memberId);
+  },
+
+  /**
+   * Record a new shopping transaction
+   */
+  async createTransaction(params: {
+    member_id: string;
+    nama_anggota: string;
+    nomor_anggota: string;
+    item_kategori: string;
+    total_belanja: number;
+    status?: ShoppingStatus;
+    catatan?: string;
+  }): Promise<{ success: boolean; data?: ShoppingTransaction; error?: string }> {
+    if (!params.item_kategori.trim()) {
+      return { success: false, error: 'Item/kategori belanja wajib diisi.' };
+    }
+    if (params.total_belanja <= 0) {
+      return { success: false, error: 'Total belanja harus lebih dari 0.' };
+    }
+
+    const now = new Date();
+    const datePart = `${now.getFullYear()}${String(now.getMonth() + 1).padStart(2, '0')}${String(
+      now.getDate()
+    ).padStart(2, '0')}`;
+    const randPart = String(Math.floor(100 + Math.random() * 900));
+
+    const newTx: ShoppingTransaction = {
+      id: `shp-${Date.now()}`,
+      no_struk: `STR-${datePart}-${randPart}`,
+      member_id: params.member_id,
+      nama_anggota: params.nama_anggota,
+      nomor_anggota: params.nomor_anggota,
+      tanggal: now.toISOString(),
+      item_kategori: params.item_kategori.trim(),
+      total_belanja: params.total_belanja,
+      poin_shu: Math.floor(params.total_belanja / 10000),
+      status: params.status || 'selesai',
+      catatan: params.catatan?.trim() || undefined,
+    };
+
+    const items = getLocalShopping();
+    items.unshift(newTx);
+    saveLocalShopping(items);
+    dataCache.invalidate('shopping:all');
+
+    return { success: true, data: newTx };
+  },
+};

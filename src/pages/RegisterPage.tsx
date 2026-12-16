@@ -1,16 +1,12 @@
 import React, { useState } from 'react';
-import { Link, useNavigate } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
-import { Button } from '../components/ui/Button';
-import { Input } from '../components/ui/Input';
-import { Card, CardHeader, CardTitle, CardDescription, CardContent, CardFooter } from '../components/ui/Card';
 import { Alert } from '../components/ui/Alert';
-import { UserPlus, ArrowLeft, CheckCircle2, ShieldCheck } from 'lucide-react';
+import { UserPlus, ArrowLeft, CheckCircle2, Eye, EyeOff } from 'lucide-react';
 import { Member, DAFTAR_DESA } from '../types';
 
 export function RegisterPage() {
   const { register } = useAuth();
-  const navigate = useNavigate();
 
   const [formData, setFormData] = useState({
     nama: '',
@@ -22,6 +18,7 @@ export function RegisterPage() {
     password: '',
   });
 
+  const [showPassword, setShowPassword] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [registeredMember, setRegisteredMember] = useState<Member | null>(null);
@@ -97,30 +94,30 @@ export function RegisterPage() {
 
   if (registeredMember) {
     return (
-      <div className="flex items-center justify-center min-h-[calc(100vh-10rem)] py-8">
-        <Card className="max-w-lg w-full text-center p-8 shadow-md">
-          <div className="w-16 h-16 rounded-full bg-[#DCFCE7] text-[#15803D] mx-auto flex items-center justify-center mb-4">
+      <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8 px-4">
+        <div className="max-w-lg w-full bg-white rounded-2xl border border-[#E5E7EB] p-8 shadow-sm text-center">
+          <div className="w-16 h-16 rounded-full bg-emerald-50 text-emerald-600 mx-auto flex items-center justify-center mb-4">
             <CheckCircle2 className="w-10 h-10" />
           </div>
-          <h2 className="text-2xl font-bold text-[#17212B] mb-2">
+          <h2 className="text-2xl font-bold text-[#1F2937] mb-2">
             Pendaftaran Berhasil Dikirim!
           </h2>
-          <p className="text-sm text-[#526170] mb-6 leading-relaxed">
+          <p className="text-sm text-[#6B7280] mb-6 leading-relaxed">
             Data keanggotaan Anda telah berhasil dicatat ke sistem SIMKOPDES.
           </p>
 
-          <div className="bg-[#F8FAFC] border border-[#E2E8F0] rounded-lg p-4 text-left mb-6 space-y-2 text-sm">
-            <div className="flex justify-between py-1 border-b border-[#E2E8F0]">
-              <span className="text-[#526170]">Nomor Anggota Sementara:</span>
-              <span className="font-bold text-[#17212B]">{registeredMember.nomor_anggota}</span>
+          <div className="bg-gray-50 border border-[#E5E7EB] rounded-xl p-4 text-left mb-6 space-y-2 text-sm">
+            <div className="flex justify-between py-1 border-b border-[#E5E7EB]">
+              <span className="text-[#6B7280]">Nomor Anggota Sementara:</span>
+              <span className="font-mono font-bold text-[#1F2937]">{registeredMember.nomor_anggota}</span>
             </div>
-            <div className="flex justify-between py-1 border-b border-[#E2E8F0]">
-              <span className="text-[#526170]">Nama Lengkap:</span>
-              <span className="font-medium text-[#17212B]">{formData.nama}</span>
+            <div className="flex justify-between py-1 border-b border-[#E5E7EB]">
+              <span className="text-[#6B7280]">Nama Lengkap:</span>
+              <span className="font-medium text-[#1F2937]">{formData.nama}</span>
             </div>
             <div className="flex justify-between py-1">
-              <span className="text-[#526170]">Status Keanggotaan:</span>
-              <span className="font-semibold text-[#A16207] bg-[#FEF3C7] px-2 py-0.5 rounded text-xs">
+              <span className="text-[#6B7280]">Status Keanggotaan:</span>
+              <span className="font-semibold text-amber-700 bg-amber-50 px-2.5 py-0.5 rounded-full text-xs">
                 Menunggu Verifikasi (Pending)
               </span>
             </div>
@@ -132,154 +129,178 @@ export function RegisterPage() {
 
           <div className="flex flex-col sm:flex-row gap-3 justify-center">
             <Link to="/login">
-              <Button variant="primary" className="w-full sm:w-auto">
+              <button
+                type="button"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-lg bg-[#C8102E] hover:bg-[#8F0E21] text-white text-sm font-semibold"
+              >
                 Masuk ke Halaman Login
-              </Button>
+              </button>
             </Link>
             <Link to="/bantuan">
-              <Button variant="outline" className="w-full sm:w-auto">
+              <button
+                type="button"
+                className="w-full sm:w-auto px-5 py-2.5 rounded-lg border border-[#E5E7EB] bg-white hover:bg-gray-50 text-sm font-semibold text-[#1F2937]"
+              >
                 Baca Panduan Anggota
-              </Button>
+              </button>
             </Link>
           </div>
-        </Card>
+        </div>
       </div>
     );
   }
 
   return (
-    <div className="flex items-center justify-center min-h-[calc(100vh-10rem)] py-6 sm:py-10">
-      <div className="w-full max-w-xl">
-        <Card className="shadow-md">
-          <CardHeader className="pb-3">
-            <div className="flex items-center justify-between mb-2">
-              <Link to="/login" className="inline-flex items-center text-xs text-[#526170] hover:text-[#176B52]">
-                <ArrowLeft className="w-3.5 h-3.5 mr-1" />
-                Kembali ke Login
-              </Link>
-              <span className="text-xs font-semibold px-2 py-0.5 bg-[#E8F4EF] text-[#176B52] rounded">
-                Formulir Anggota
-              </span>
+    <div className="min-h-[calc(100vh-4rem)] flex items-center justify-center py-8 px-4">
+      <div className="w-full max-w-[540px] bg-white rounded-2xl border border-[#E5E7EB] p-6 sm:p-8 shadow-sm">
+        {/* Top Row: Back + Badge */}
+        <div className="flex items-center justify-between mb-3">
+          <Link
+            to="/login"
+            className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6B7280] hover:text-[#C8102E]"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Login
+          </Link>
+          <span className="text-[11px] font-semibold px-2.5 py-1 bg-[#FDEAEC] text-[#C8102E] rounded-md">
+            Formulir Anggota
+          </span>
+        </div>
+
+        <h1 className="text-xl sm:text-2xl font-bold text-[#1F2937] mb-5">
+          Pendaftaran Anggota Koperasi
+        </h1>
+
+        {errors.general && (
+          <Alert variant="danger" className="mb-4">
+            {errors.general}
+          </Alert>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-4" noValidate>
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              Nama Lengkap (sesuai KTP) <span className="text-[#C8102E]">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="Contoh: Budi Santoso"
+              value={formData.nama}
+              onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
+              className="w-full h-10 px-3.5 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
+            />
+            {errors.nama && <p className="text-xs text-[#C8102E] mt-1">{errors.nama}</p>}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              NIK (Nomor Induk Kependudukan) <span className="text-[#C8102E]">*</span>
+            </label>
+            <input
+              type="text"
+              placeholder="16 digit nomor KTP"
+              maxLength={16}
+              value={formData.nik}
+              onChange={(e) => setFormData({ ...formData, nik: e.target.value.replace(/\D/g, '') })}
+              className="w-full h-10 px-3.5 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
+            />
+            {errors.nik && <p className="text-xs text-[#C8102E] mt-1">{errors.nik}</p>}
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              Pilihan Domisili Unit Koperasi Desa <span className="text-[#C8102E]">*</span>
+            </label>
+            <select
+              value={formData.domisili_desa}
+              onChange={(e) => setFormData({ ...formData, domisili_desa: e.target.value })}
+              className="w-full h-10 px-3 bg-white text-[#1F2937] text-sm border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
+            >
+              {DAFTAR_DESA.map((desa) => (
+                <option key={desa} value={desa}>
+                  {desa}
+                </option>
+              ))}
+            </select>
+          </div>
+
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              Alamat Domisili Lengkap <span className="text-[#C8102E]">*</span>
+            </label>
+            <textarea
+              rows={3}
+              placeholder="RT/RW, Dusun, Desa, Kecamatan"
+              value={formData.alamat}
+              onChange={(e) => setFormData({ ...formData, alamat: e.target.value })}
+              className="w-full p-3 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
+            />
+            {errors.alamat && <p className="text-xs text-[#C8102E] mt-1">{errors.alamat}</p>}
+          </div>
+
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+              <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+                Nomor HP / WhatsApp <span className="text-[#C8102E]">*</span>
+              </label>
+              <input
+                type="tel"
+                placeholder="08xxxxxxxxxx"
+                value={formData.no_hp}
+                onChange={(e) => setFormData({ ...formData, no_hp: e.target.value })}
+                className="w-full h-10 px-3.5 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
+              />
+              {errors.no_hp && <p className="text-xs text-[#C8102E] mt-1">{errors.no_hp}</p>}
             </div>
-            <CardTitle className="text-2xl font-bold">Pendaftaran Anggota Koperasi</CardTitle>
-            <CardDescription>
-              Isi data diri dengan benar sesuai KTP untuk mendaftar sebagai anggota SIMKOPDES
-            </CardDescription>
-          </CardHeader>
 
-          <CardContent className="pt-2">
-            {errors.general && (
-              <Alert variant="danger" className="mb-4">
-                {errors.general}
-              </Alert>
-            )}
-
-            <form onSubmit={handleSubmit} className="space-y-4" noValidate>
-              <Input
-                label="Nama Lengkap (sesuai KTP)"
-                placeholder="Contoh: Budi Santoso"
-                value={formData.nama}
-                onChange={(e) => setFormData({ ...formData, nama: e.target.value })}
-                error={errors.nama}
-                required
+            <div>
+              <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+                Alamat Email <span className="text-[#C8102E]">*</span>
+              </label>
+              <input
+                type="email"
+                placeholder="nama@email.com"
+                value={formData.email}
+                onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                className="w-full h-10 px-3.5 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
               />
+              {errors.email && <p className="text-xs text-[#C8102E] mt-1">{errors.email}</p>}
+            </div>
+          </div>
 
-              <Input
-                label="NIK (Nomor Induk Kependudukan)"
-                placeholder="16 digit nomor KTP"
-                maxLength={16}
-                value={formData.nik}
-                onChange={(e) => setFormData({ ...formData, nik: e.target.value.replace(/\D/g, '') })}
-                error={errors.nik}
-                helperText="NIK disimpan dengan aman dan hanya digunakan untuk validasi keanggotaan koperasi."
-                required
-              />
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">
-                  Pilihan Domisili Unit Koperasi Desa <span className="text-[#B91C1C]">*</span>
-                </label>
-                <select
-                  value={formData.domisili_desa}
-                  onChange={(e) => setFormData({ ...formData, domisili_desa: e.target.value })}
-                  className="w-full h-10 px-3 bg-white text-[#17212B] text-sm border border-[#E2E8F0] rounded-md shadow-sm focus:outline-none focus:ring-2 focus:ring-[#176B52]"
-                >
-                  {DAFTAR_DESA.map((desa) => (
-                    <option key={desa} value={desa}>
-                      {desa}
-                    </option>
-                  ))}
-                </select>
-                <p className="text-xs text-[#526170]">Pilih desa domisili tempat koperasi Anda terdaftar.</p>
-              </div>
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">
-                  Alamat Domisili Lengkap <span className="text-[#B91C1C]">*</span>
-                </label>
-                <textarea
-                  className="w-full px-3 py-2 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52] focus:border-[#176B52] placeholder:text-[#718096]"
-                  rows={2}
-                  placeholder="RT/RW, Dusun, Desa, Kecamatan"
-                  value={formData.alamat}
-                  onChange={(e) => setFormData({ ...formData, alamat: e.target.value })}
-                  required
-                />
-                {errors.alamat && <p className="text-xs text-[#B91C1C] font-medium">{errors.alamat}</p>}
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Input
-                  label="Nomor HP / WhatsApp"
-                  placeholder="08xxxxxxxxxx"
-                  type="tel"
-                  value={formData.no_hp}
-                  onChange={(e) => setFormData({ ...formData, no_hp: e.target.value })}
-                  error={errors.no_hp}
-                  required
-                />
-
-                <Input
-                  label="Alamat Email"
-                  placeholder="budi@example.com"
-                  type="email"
-                  value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                  error={errors.email}
-                  required
-                />
-              </div>
-
-              <Input
-                label="Kata Sandi Akun"
+          <div>
+            <label className="block text-xs font-semibold text-[#1F2937] mb-1.5">
+              Kata Sandi Akun <span className="text-[#C8102E]">*</span>
+            </label>
+            <div className="relative">
+              <input
+                type={showPassword ? 'text' : 'password'}
                 placeholder="Minimal 6 karakter"
-                type="password"
                 value={formData.password}
                 onChange={(e) => setFormData({ ...formData, password: e.target.value })}
-                error={errors.password}
-                helperText="Kata sandi digunakan untuk masuk ke portal SIMKOPDES."
-                required
+                className="w-full h-10 pl-3.5 pr-10 text-sm bg-white border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E] placeholder:text-[#9CA3AF]"
               />
-
-              <Button
-                type="submit"
-                variant="primary"
-                className="w-full mt-4"
-                size="lg"
-                isLoading={isLoading}
+              <button
+                type="button"
+                onClick={() => setShowPassword(!showPassword)}
+                aria-label={showPassword ? 'Sembunyikan kata sandi' : 'Tampilkan kata sandi'}
+                className="absolute right-3 top-1/2 -translate-y-1/2 text-[#6B7280] hover:text-[#1F2937]"
               >
-                <UserPlus className="w-5 h-5 mr-2" />
-                Daftar Sebagai Anggota
-              </Button>
-            </form>
-          </CardContent>
+                {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
+              </button>
+            </div>
+            {errors.password && <p className="text-xs text-[#C8102E] mt-1">{errors.password}</p>}
+          </div>
 
-          <CardFooter className="bg-[#F8FAFC] py-3 text-center justify-center">
-            <p className="text-xs text-[#718096]">
-              Dengan mendaftar, Anda menyetujui ketentuan keanggotaan Koperasi KDKMP Desa.
-            </p>
-          </CardFooter>
-        </Card>
+          <button
+            type="submit"
+            disabled={isLoading}
+            className="w-full h-11 mt-2 rounded-lg bg-[#C8102E] hover:bg-[#8F0E21] text-white text-sm font-semibold inline-flex items-center justify-center gap-2 transition-colors disabled:opacity-60"
+          >
+            <UserPlus className="w-4 h-4" />
+            {isLoading ? 'Mengirim Pendaftaran...' : 'Daftar Sebagai Anggota'}
+          </button>
+        </form>
       </div>
     </div>
   );

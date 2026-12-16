@@ -10,9 +10,12 @@ import { LoginPage } from '../pages/LoginPage';
 import { RegisterPage } from '../pages/RegisterPage';
 import { MemberDashboardPage } from '../pages/MemberDashboardPage';
 import { SavingsHistoryPage } from '../pages/SavingsHistoryPage';
+import { MemberShoppingPage } from '../pages/MemberShoppingPage';
 import { ProfilePage } from '../pages/ProfilePage';
 import { ManagerDashboardPage } from '../pages/ManagerDashboardPage';
 import { ManageMembersPage } from '../pages/ManageMembersPage';
+import { MemberDetailPage } from '../pages/MemberDetailPage';
+import { ManageShoppingPage } from '../pages/ManageShoppingPage';
 import { HelpPage } from '../pages/HelpPage';
 import { HelpdeskPage } from '../pages/HelpdeskPage';
 import { ManageRequestsPage } from '../pages/ManageRequestsPage';
@@ -89,7 +92,7 @@ export function App() {
   return (
     <ErrorBoundary>
       <AuthProvider>
-        <BrowserRouter>
+        <BrowserRouter future={{ v7_startTransition: true, v7_relativeSplatPath: true }}>
           <Routes>
             <Route path="/" element={<AppLayout />}>
               <Route index element={<RootRedirect />} />
@@ -111,6 +114,14 @@ export function App() {
                 element={
                   <ProtectedRoute>
                     <SavingsHistoryPage />
+                  </ProtectedRoute>
+                }
+              />
+              <Route
+                path="belanja"
+                element={
+                  <ProtectedRoute>
+                    <MemberShoppingPage />
                   </ProtectedRoute>
                 }
               />
@@ -153,6 +164,22 @@ export function App() {
                 element={
                   <PengurusRoute>
                     <ManageMembersPage />
+                  </PengurusRoute>
+                }
+              />
+              <Route
+                path="pengurus/anggota/:id"
+                element={
+                  <PengurusRoute>
+                    <MemberDetailPage />
+                  </PengurusRoute>
+                }
+              />
+              <Route
+                path="pengurus/transaksi-belanja"
+                element={
+                  <PengurusRoute>
+                    <ManageShoppingPage />
                   </PengurusRoute>
                 }
               />

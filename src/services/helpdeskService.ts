@@ -1,4 +1,5 @@
 import { HelpdeskTicket, HelpdeskMessage, TicketCategory, TicketStatus } from '../types';
+import { dataCache } from '../utils/dataCache';
 
 const TICKETS_KEY = 'simkopdes_helpdesk_tickets';
 const MESSAGES_KEY = 'simkopdes_helpdesk_messages';
@@ -73,6 +74,8 @@ export const helpdeskService = {
 
     saveStore(TICKETS_KEY, tickets);
     saveStore(MESSAGES_KEY, messages);
+    dataCache.invalidate('helpdesk:tickets:');
+    dataCache.invalidate(`helpdesk:messages:${ticketId}`);
 
     return { success: true, ticket: newTicket };
   },
@@ -80,12 +83,15 @@ export const helpdeskService = {
   /**
    * Get tickets (filtered by member_id or all for admin)
    */
-  async getTickets(memberId?: string): Promise<HelpdeskTicket[]> {
-    const tickets = getStore<HelpdeskTicket>(TICKETS_KEY, []);
-    if (memberId) {
-      return tickets.filter((t) => t.member_id === memberId);
-    }
-    return tickets;
+  async getTickets(memberId?: string, force = false): Promise<HelpdeskTicket[]> {
+    const cacheKey = `helpdesk:tickets:${memberId || 'all'}`;
+    return dataCache.fetch(cacheKey, async () => {
+      const tickets = getStore<HelpdeskTicket>(TICKETS_KEY, []);
+      if (memberId) {
+        return tickets.filter((t) => t.member_id === memberId);
+      }
+      return tickets;
+    }, { force });
   },
 
   /**
@@ -99,9 +105,11 @@ export const helpdeskService = {
   /**
    * Get messages for a ticket
    */
-  async getMessages(ticketId: string): Promise<HelpdeskMessage[]> {
-    const messages = getStore<HelpdeskMessage>(MESSAGES_KEY, []);
-    return messages.filter((m) => m.ticket_id === ticketId);
+  async getMessages(ticketId: string, force = false): Promise<HelpdeskMessage[]> {
+    return dataCache.fetch(`helpdesk:messages:${ticketId}`, async () => {
+      const messages = getStore<HelpdeskMessage>(MESSAGES_KEY, []);
+      return messages.filter((m) => m.ticket_id === ticketId);
+    }, { force });
   },
 
   /**
@@ -145,6 +153,8 @@ export const helpdeskService = {
 
     saveStore(TICKETS_KEY, tickets);
     saveStore(MESSAGES_KEY, messages);
+    dataCache.invalidate(`helpdesk:messages:${params.ticket_id}`);
+    dataCache.invalidate('helpdesk:tickets:');
 
     return { success: true, message: newMsg };
   },
@@ -159,6 +169,7 @@ export const helpdeskService = {
       tickets[idx].status = status;
       tickets[idx].updated_at = new Date().toISOString();
       saveStore(TICKETS_KEY, tickets);
+      dataCache.invalidate('helpdesk:tickets:');
       return { success: true };
     }
     return { success: false };

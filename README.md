@@ -31,6 +31,7 @@ SIMKOPDES/
 ├── package.json
 ├── tailwind.config.js
 ├── vercel.json                  # Konfigurasi SPA rewrite rules untuk Vercel
+├── CHANGELOG.md                 # Riwayat pembaruan dan rilis versi
 └── README.md
 ```
 
@@ -145,6 +146,7 @@ Atau jika ingin menjalankan berkas per tahap:
 * `002_rls_policies.sql` — Kebijakan keamanan Row Level Security (RLS) dasar.
 * `003_seed_help_contents.sql` — Data panduan & FAQ resmi.
 * `004_v1_1_features.sql` — Tabel & RLS permohonan domisili, hapus akun, dan helpdesk chat.
+* `005_seed_demo_data.sql` — Skrip **Seed Data Lengkap** (akun demo Auth, profil, anggota, simpanan, transaksi belanja, permohonan layanan, dan tiket helpdesk) yang siap langsung dijalankan di Supabase SQL Editor.
 
 ---
 
@@ -176,56 +178,7 @@ Proyek ini telah dikonfigurasi penuh dan **100% siap di-deploy ke Vercel**:
 
 ---
 
-## 📜 CHANGELOG
+## 📜 Riwayat Pembaruan (Changelog)
 
-Semua perubahan dan evolusi sistem dicatat secara berurutan di bawah ini:
-
-### [v1.0.0] - 2026-11-23
-* Inisialisasi proyek SIMKOPDES dari awal menggunakan React 18, Vite, TypeScript, dan Tailwind CSS.
-* Implementasi Design System lengkap sesuai `DESIGN-SYSTEM.md` dengan warna primer `#176B52` dan token aksesibilitas.
-* Implementasi integrasi Supabase (skema migrasi tabel, RLS policies, seed data panduan, dan service layer).
-* Implementasi alur penanganan akses & pemulihan kegagalan (FR-01, LoadingState, ErrorState, ErrorBoundary).
-* Implementasi login terproteksi, pengelolaan sesi, dan lupa kata sandi via email (FR-02).
-* Implementasi formulir pendaftaran anggota dengan validasi NIK 16 digit dan pencegahan submit ganda (FR-03).
-* Implementasi fitur utama anggota: Beranda Anggota, ringkasan saldo simpanan riil, riwayat simpanan, dan profil terlindungi (FR-04).
-* Implementasi area pengurus koperasi: Ringkasan Pengurus, statistik operasional, dan pengelolaan/verifikasi status anggota (US-05).
-* Implementasi Pusat Bantuan & FAQ interaktif serta bantuan kontekstual (FR-05).
-* Implementasi batasan scope jujur untuk modul pinjaman (`LoanPlaceholderPage`).
-* Validasi seluruh Acceptance Criteria (AC-001 hingga AC-042).
-
-### [v1.0.1] - 2026-11-23
-* Penyesuaian fleksibilitas identitas masuk akun admin/pengurus: mendukung alias `admin`, `admin@simkopdes.id`, `pengurus`, dan `pengurus@simkopdes.id`.
-* Penambahan variasi kata sandi demo pengujian (`password123`, `admin123`, `admin`) agar penguji tidak terkunci saat pengujian lokal.
-* Penambahan tombol pintas 1-klik pengisian kredensial demo pada formulir login untuk kemudahan verifikasi mandiri pengguna.
-* Penambahan logika pengalihan otomatis (*auto-redirect*) setelah login: pengguna dengan peran pengurus langsung diarahkan ke `/pengurus/dashboard`.
-* Perubahan tipe input identitas login menjadi teks agar peramban tidak memblokir input username tanpa format domain email.
-
-### [v1.1.0] - 2026-11-23
-* Perapian struktur direktori proyek: seluruh dokumen spesifikasi dan analisis (`PRD_SIMKOPDES_v1.1.md`, `UX-SPEC.md`, `INTERACTION-SPEC.md`, `DESIGN-SYSTEM.md`, `FEATURE-LIST-DATA-MODEL.md`, `ACCEPTANCE-CRITERIA.md`, `AGENTS.md`, `DECISIONS.md`) dipindahkan ke direktori khusus [`docs/`](docs/) agar repositori lebih tertata rapi.
-* Implementasi fitur pemilihan domisili unit koperasi desa pada formulir pendaftaran anggota (`RegisterPage`).
-* Implementasi fitur pengajuan perpindahan domisili koperasi desa pada halaman profil anggota (`ProfilePage`) beserta riwayat status pengajuan.
-* Implementasi fitur pengajuan penghapusan akun keanggotaan pada halaman profil (`ProfilePage`) dengan dialog penjelasan konsekuensi hak simpanan dan konfirmasi persetujuan pengurus.
-* Implementasi modul layanan Helpdesk & Chat internal (`/bantuan/chat`) dengan fitur percakapan langsung dengan pengurus, konfirmasi bot otomatis, dan pemantauan tiket tanpa perlu keluar ke aplikasi eksternal.
-* Penambahan tautan kontak WhatsApp sebagai opsi komunikasi sekunder pelengkap chat internal.
-* Penambahan kartu ringkasan riwayat pengaduan dan tautan cepat chat bantuan pada Beranda Anggota (`MemberDashboardPage`).
-* Implementasi halaman peninjauan permohonan anggota untuk pengurus (`/pengurus/permohonan`) untuk menyetujui/menolak perpindahan domisili dan penutupan akun.
-* Implementasi halaman manajemen Helpdesk & Chat Pengurus (`/pengurus/helpdesk`) untuk membaca dan membalas keluhan anggota secara langsung serta memperbarui status tiket.
-* Pembaruan menu bilah samping (*Sidebar*) dan rute aplikasi (*App Routes*) untuk mendukung navigasi modul baru.
-
-### [v1.1.1] - 2026-11-24
-* Penambahan berkas konfigurasi `vercel.json` dengan aturan rewrite URL untuk Single Page Application (SPA), memastikan tidak ada kendala *page not found* (404) ketika pengguna merefresh rute atau membuka tautan langsung di Vercel.
-* Penambahan panduan langkah-demi-langkah penerapan (*deployment*) ke platform Vercel pada `README.md`.
-* Verifikasi kesiapan build produksi untuk hosting cloud.
-
-### [v1.1.2] - 2026-11-24
-* Penambahan skrip migrasi database komprehensif `src/supabase/migrations/all_in_one_setup.sql` agar pengguna dapat melakukan inisialisasi basis data Supabase (tabel, relasi, RLS, trigger, seed data) hanya dengan satu kali klik di Supabase SQL Editor.
-* Penambahan berkas migrasi `004_v1_1_features.sql` untuk modul perpindahan domisili, pengajuan hapus akun, dan helpdesk chat.
-
-### [v1.1.3] - 2026-11-24
-* Pembaruan formulir profil keanggotaan (`ProfilePage.tsx`): field **Alamat Domisili Terdaftar** kini dapat diubah secara langsung oleh anggota melalui mode Ubah Profil.
-* Pembaruan `memberService.ts`: penambahan kapabilitas pembaruan field `alamat` pada tabel `members` yang terintegrasi secara sinkron pada Supabase Cloud maupun penyimpanan fallback lokal.
-* Pembaruan kebijakan Row Level Security (RLS) PostgreSQL pada berkas `002_rls_policies.sql` dan `all_in_one_setup.sql` agar anggota memiliki hak izin memperbarui alamat tempat tinggal mereka secara aman.
-* Optimalisasi autentikasi pada `authService.ts`: penambahan fallback instan untuk kredensial pengujian (`admin` & `anggota`) sehingga akun demo dapat langsung login tanpa terhambat respons 401 saat remote Supabase terhubung.
-
----
-*(Catatan: Setiap perubahan, perbaikan, atau penambahan fitur di masa mendatang akan dicatat pada bagian changelog ini).*
+Seluruh riwayat perubahan versi, perbaikan bug, dan rilis fitur aplikasi didokumentasikan secara terpisah pada berkas tersendiri:  
+👉 **[Lihat CHANGELOG.md](CHANGELOG.md)**

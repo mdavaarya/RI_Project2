@@ -6,28 +6,41 @@ import { useAuth } from '../../hooks/useAuth';
 
 export function AppLayout() {
   const [isMobileSidebarOpen, setIsMobileSidebarOpen] = useState(false);
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const { session } = useAuth();
 
+  const handleToggleSidebar = () => {
+    const isDesktop = typeof window !== 'undefined' && window.innerWidth >= 1024;
+    if (isDesktop) {
+      setIsSidebarCollapsed((prev) => !prev);
+    } else {
+      setIsMobileSidebarOpen((prev) => !prev);
+    }
+  };
+
   return (
-    <div className="min-h-screen flex flex-col bg-[#F8FAFC]">
-      <Navbar
-        isMobileSidebarOpen={isMobileSidebarOpen}
-        onToggleMobileSidebar={() => setIsMobileSidebarOpen((prev) => !prev)}
-      />
-      <div className="flex-1 flex max-w-7xl w-full mx-auto">
+    <div className="min-h-screen flex bg-white text-[#1F2937]">
+      {session && (
+        <Sidebar
+          isOpen={isMobileSidebarOpen}
+          isCollapsed={isSidebarCollapsed}
+          onClose={() => setIsMobileSidebarOpen(false)}
+          onToggleCollapse={() => setIsSidebarCollapsed((prev) => !prev)}
+        />
+      )}
+
+      <div className="flex-1 flex flex-col min-w-0">
         {session && (
-          <Sidebar
-            isOpen={isMobileSidebarOpen}
-            onClose={() => setIsMobileSidebarOpen(false)}
+          <Navbar
+            isSidebarCollapsed={isSidebarCollapsed}
+            onToggleSidebar={handleToggleSidebar}
           />
         )}
-        <main className="flex-1 p-4 sm:p-6 lg:p-8 min-w-0">
+
+        <main className="flex-1 bg-gray-50/40 p-5 lg:p-8 min-w-0">
           <Outlet />
         </main>
       </div>
-      <footer className="bg-white border-t border-[#E2E8F0] py-4 px-6 text-center text-xs text-[#718096]">
-        SIMKOPDES — Usulan Peningkatan Pengalaman Akses dan Penggunaan Koperasi Desa • PRD v1.1
-      </footer>
     </div>
   );
 }

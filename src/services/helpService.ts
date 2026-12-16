@@ -1,5 +1,6 @@
 import { supabase, isConfigured } from './supabase';
 import { HelpContent } from '../types';
+import { dataCache } from '../utils/dataCache';
 
 // Default static help content adhering to PRD v1.1 and FR-05
 export const DEFAULT_HELP_CONTENTS: HelpContent[] = [
@@ -52,29 +53,32 @@ export const helpService = {
    * Get all help contents or filter by related page (AC-032)
    */
   async getHelpContents(halamanTerkait?: string): Promise<HelpContent[]> {
-    if (isConfigured) {
-      try {
-        let query = supabase
-          .from('help_contents')
-          .select('*')
-          .order('urutan_tampil', { ascending: true });
+    const cacheKey = `help:contents:${halamanTerkait || 'all'}`;
+    return dataCache.fetch(cacheKey, async () => {
+      if (isConfigured) {
+        try {
+          let query = supabase
+            .from('help_contents')
+            .select('*')
+            .order('urutan_tampil', { ascending: true });
 
-        if (halamanTerkait) {
-          query = query.eq('halaman_terkait', halamanTerkait);
-        }
+          if (halamanTerkait) {
+            query = query.eq('halaman_terkait', halamanTerkait);
+          }
 
-        const { data, error } = await query;
-        if (!error && data && data.length > 0) {
-          return data;
+          const { data, error } = await query;
+          if (!error && data && data.length > 0) {
+            return data;
+          }
+        } catch {
+          // Fall back to static content
         }
-      } catch {
-        // Fall back to static content
       }
-    }
 
-    if (halamanTerkait) {
-      return DEFAULT_HELP_CONTENTS.filter(h => h.halaman_terkait === halamanTerkait);
-    }
-    return DEFAULT_HELP_CONTENTS;
+      if (halamanTerkait) {
+        return DEFAULT_HELP_CONTENTS.filter(h => h.halaman_terkait === halamanTerkait);
+      }
+      return DEFAULT_HELP_CONTENTS;
+    }, { ttlMs: 10 * 60 * 1000 });
   },
 };

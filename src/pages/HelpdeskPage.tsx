@@ -1,32 +1,31 @@
 import React, { useEffect, useState, useRef } from 'react';
+import { Link } from 'react-router-dom';
 import { useAuth } from '../hooks/useAuth';
 import { helpdeskService } from '../services/helpdeskService';
 import { HelpdeskTicket, HelpdeskMessage, TicketCategory } from '../types';
+import { dataCache } from '../utils/dataCache';
 import { formatIndonesianDate } from '../utils/formatters';
-import { Card, CardHeader, CardTitle, CardContent } from '../components/ui/Card';
-import { Button } from '../components/ui/Button';
-import { Badge } from '../components/ui/Badge';
-import { Input } from '../components/ui/Input';
-import { Alert } from '../components/ui/Alert';
 import {
   MessageSquare,
   Send,
-  PlusCircle,
-  Clock,
-  CheckCircle2,
+  Plus,
   Bot,
-  User,
-  Shield,
-  Phone,
   ArrowLeft,
+  X,
 } from 'lucide-react';
-import { Link } from 'react-router-dom';
 
 export function HelpdeskPage() {
-  const { session, profile, member } = useAuth();
-  const [tickets, setTickets] = useState<HelpdeskTicket[]>([]);
-  const [selectedTicket, setSelectedTicket] = useState<HelpdeskTicket | null>(null);
-  const [messages, setMessages] = useState<HelpdeskMessage[]>([]);
+  const { profile, member } = useAuth();
+  const cachedTickets = member?.id ? dataCache.get<HelpdeskTicket[]>(`helpdesk:tickets:${member.id}`) : undefined;
+  const [tickets, setTickets] = useState<HelpdeskTicket[]>(cachedTickets || []);
+  const [selectedTicket, setSelectedTicket] = useState<HelpdeskTicket | null>(
+    cachedTickets && cachedTickets.length > 0 ? cachedTickets[0] : null
+  );
+  const [messages, setMessages] = useState<HelpdeskMessage[]>(
+    cachedTickets && cachedTickets.length > 0
+      ? dataCache.get<HelpdeskMessage[]>(`helpdesk:messages:${cachedTickets[0].id}`) || []
+      : []
+  );
   const [inputMsg, setInputMsg] = useState('');
   const [isSending, setIsSending] = useState(false);
 
@@ -39,9 +38,9 @@ export function HelpdeskPage() {
 
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
-  const loadTickets = async () => {
+  const loadTickets = async (force = false) => {
     if (member?.id) {
-      const data = await helpdeskService.getTickets(member.id);
+      const data = await helpdeskService.getTickets(member.id, force);
       setTickets(data);
       if (data.length > 0 && !selectedTicket) {
         setSelectedTicket(data[0]);
@@ -49,8 +48,8 @@ export function HelpdeskPage() {
     }
   };
 
-  const loadMessages = async (ticketId: string) => {
-    const msgs = await helpdeskService.getMessages(ticketId);
+  const loadMessages = async (ticketId: string, force = false) => {
+    const msgs = await helpdeskService.getMessages(ticketId, force);
     setMessages(msgs);
   };
 
@@ -83,8 +82,8 @@ export function HelpdeskPage() {
 
       if (res.success) {
         setInputMsg('');
-        await loadMessages(selectedTicket.id);
-        await loadTickets();
+        await loadMessages(selectedTicket.id, true);
+        await loadTickets(true);
       }
     } finally {
       setIsSending(false);
@@ -110,7 +109,7 @@ export function HelpdeskPage() {
         setShowNewTicketModal(false);
         setJudul('');
         setInitialMsg('');
-        await loadTickets();
+        await loadTickets(true);
         setSelectedTicket(res.ticket);
       }
     } finally {
@@ -118,92 +117,104 @@ export function HelpdeskPage() {
     }
   };
 
+  const renderStatusPill = (status: HelpdeskTicket['status']) => {
+    if (status === 'menunggu') {
+      return (
+        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-700">
+          Menunggu
+        </span>
+      );
+    }
+    if (status === 'ditangani') {
+      return (
+        <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-[#E0F2FE] text-[#0369A1]">
+          Ditangani
+        </span>
+      );
+    }
+    return (
+      <span className="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700">
+        Selesai
+      </span>
+    );
+  };
+
   return (
-    <div className="space-y-6 max-w-6xl">
+    <div className="space-y-5">
+      {/* Header Row */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <div className="flex items-center gap-2 mb-1">
-            <Link to="/dashboard" className="text-xs text-[#526170] hover:text-[#176B52] flex items-center">
-              <ArrowLeft className="w-3.5 h-3.5 mr-1" /> Kembali ke Beranda
-            </Link>
-          </div>
-          <h1 className="text-2xl font-bold text-[#17212B] flex items-center gap-2">
-            <MessageSquare className="w-6 h-6 text-[#176B52]" />
-            Layanan Bantuan & Chat Pengurus
-          </h1>
-          <p className="text-sm text-[#526170] mt-0.5">
-            Sampaikan kendala akun, simpanan, atau domisili langsung di dalam portal tanpa perlu beralih aplikasi
+          <Link
+            to="/dashboard"
+            className="inline-flex items-center gap-1.5 text-xs font-semibold text-[#C8102E] hover:underline mb-1.5"
+          >
+            <ArrowLeft className="w-3.5 h-3.5" />
+            Kembali ke Beranda
+          </Link>
+          <h1 className="text-2xl font-bold text-[#1F2937]">Layanan Bantuan & Chat Pengurus</h1>
+          <p className="text-sm text-[#6B7280] mt-0.5">
+            Sampaikan kendala akun, simpanan, atau domisili langsung di dalam portal.
           </p>
         </div>
 
-        <div className="flex items-center gap-2">
-          {/* External WhatsApp button as secondary fallback option */}
+        <div className="flex items-center gap-2.5 shrink-0">
           <a
             href="https://wa.me/6281234567890?text=Halo%20Pengurus%20SIMKOPDES,%20saya%20butuh%20bantuan"
             target="_blank"
             rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-[#E5E7EB] bg-white text-xs font-semibold text-[#1F2937] hover:bg-gray-50"
           >
-            <Button variant="outline" size="sm" className="text-[#15803D] border-[#BBF7D0] hover:bg-[#DCFCE7]">
-              <Phone className="w-3.5 h-3.5 mr-1.5" />
-              Kontak WhatsApp
-            </Button>
+            <MessageSquare className="w-3.5 h-3.5 text-[#6B7280]" />
+            Kontak WhatsApp
           </a>
 
-          <Button
-            variant="primary"
-            size="sm"
+          <button
+            type="button"
             onClick={() => setShowNewTicketModal(true)}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21] shadow-xs"
           >
-            <PlusCircle className="w-4 h-4 mr-1.5" />
+            <Plus className="w-4 h-4" />
             Buat Pengaduan Baru
-          </Button>
+          </button>
         </div>
       </div>
 
-      {/* Main Chat Interface */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-6 bg-white border border-[#E2E8F0] rounded-xl shadow-sm overflow-hidden h-[600px]">
-        {/* Left Side: Ticket List */}
-        <div className="md:col-span-1 border-r border-[#E2E8F0] flex flex-col h-full bg-[#F8FAFC]">
-          <div className="p-4 border-b border-[#E2E8F0] flex items-center justify-between bg-white">
-            <span className="font-semibold text-sm text-[#17212B]">Daftar Pengaduan</span>
-            <span className="text-xs text-[#718096]">{tickets.length} tiket</span>
+      {/* Split Chat Interface */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 min-h-[580px]">
+        {/* Left: Daftar Pengaduan */}
+        <div className="lg:col-span-4 bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden flex flex-col">
+          <div className="px-5 py-3.5 border-b border-[#E5E7EB]">
+            <h2 className="text-sm font-bold text-[#1F2937]">
+              Daftar Pengaduan ({tickets.length} tiket)
+            </h2>
           </div>
 
-          <div className="flex-1 overflow-y-auto divide-y divide-[#E2E8F0]">
+          <div className="flex-1 overflow-y-auto divide-y divide-[#E5E7EB]">
             {tickets.length === 0 ? (
-              <div className="p-6 text-center text-xs text-[#718096]">
-                Belum ada pengaduan. Klik tombol "Buat Pengaduan Baru" untuk memulai percakapan dengan pengurus.
+              <div className="p-8 text-center text-xs text-[#6B7280]">
+                Belum ada pengaduan. Klik &quot;Buat Pengaduan Baru&quot; untuk memulai chat dengan pengurus.
               </div>
             ) : (
-              tickets.map((t) => {
-                const isSelected = selectedTicket?.id === t.id;
+              tickets.map((tkt) => {
+                const isSelected = selectedTicket?.id === tkt.id;
                 return (
                   <button
-                    key={t.id}
+                    key={tkt.id}
                     type="button"
-                    onClick={() => setSelectedTicket(t)}
-                    className={`w-full text-left p-3.5 transition-colors flex flex-col gap-1.5 ${
-                      isSelected ? 'bg-[#E8F4EF] border-l-4 border-l-[#176B52]' : 'hover:bg-white'
+                    onClick={() => setSelectedTicket(tkt)}
+                    className={`w-full text-left p-4 transition-colors border-l-4 ${
+                      isSelected
+                        ? 'bg-[#FDEAEC] border-l-[#C8102E]'
+                        : 'bg-white border-l-transparent hover:bg-gray-50'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="text-[11px] font-semibold text-[#176B52] bg-[#E8F4EF] px-1.5 py-0.5 rounded">
-                        {t.kategori}
-                      </span>
-                      {t.status === 'menunggu' && (
-                        <Badge variant="warning" className="text-[10px] py-0">Menunggu</Badge>
-                      )}
-                      {t.status === 'ditangani' && (
-                        <Badge variant="info" className="text-[10px] py-0">Ditangani</Badge>
-                      )}
-                      {t.status === 'selesai' && (
-                        <Badge variant="success" className="text-[10px] py-0">Selesai</Badge>
-                      )}
+                    <p className="text-xs font-bold text-[#1F2937] mb-2">
+                      {tkt.id.toUpperCase()} • {tkt.judul}
+                    </p>
+                    <div className="flex items-center justify-between text-[11px]">
+                      {renderStatusPill(tkt.status)}
+                      <span className="text-[#6B7280]">{formatIndonesianDate(tkt.updated_at)}</span>
                     </div>
-                    <p className="font-semibold text-xs text-[#17212B] truncate">{t.judul}</p>
-                    <span className="text-[10px] text-[#718096]">
-                      {formatIndonesianDate(t.tanggal_buat)}
-                    </span>
                   </button>
                 );
               })
@@ -211,72 +222,50 @@ export function HelpdeskPage() {
           </div>
         </div>
 
-        {/* Right Side: Chat Room */}
-        <div className="md:col-span-2 flex flex-col h-full bg-white">
+        {/* Right: Chat Panel */}
+        <div className="lg:col-span-8 bg-white border border-[#E5E7EB] rounded-xl shadow-xs overflow-hidden flex flex-col">
           {selectedTicket ? (
             <>
-              {/* Chat Header */}
-              <div className="p-4 border-b border-[#E2E8F0] flex items-center justify-between bg-[#F8FAFC]">
-                <div>
-                  <h3 className="font-bold text-sm text-[#17212B]">{selectedTicket.judul}</h3>
-                  <div className="flex items-center gap-2 text-xs text-[#526170] mt-0.5">
-                    <span>Kategori: {selectedTicket.kategori}</span>
-                    <span>•</span>
-                    <span>ID: {selectedTicket.id}</span>
-                  </div>
+              <div className="px-6 py-4 border-b border-[#E5E7EB]">
+                <div className="flex items-center gap-2.5 flex-wrap">
+                  <h3 className="text-base font-bold text-[#1F2937]">{selectedTicket.judul}</h3>
+                  {renderStatusPill(selectedTicket.status)}
                 </div>
-
-                <div>
-                  {selectedTicket.status === 'menunggu' && (
-                    <Badge variant="warning">Menunggu Respons</Badge>
-                  )}
-                  {selectedTicket.status === 'ditangani' && (
-                    <Badge variant="info">Sedang Ditangani</Badge>
-                  )}
-                  {selectedTicket.status === 'selesai' && (
-                    <Badge variant="success">Selesai</Badge>
-                  )}
-                </div>
+                <p className="text-xs text-[#6B7280] mt-0.5">Pengurus: Koperasi KDKMP</p>
               </div>
 
-              {/* Chat Messages Body */}
-              <div className="flex-1 overflow-y-auto p-4 space-y-3.5 bg-[#F8FAFC]">
-                {messages.map((m) => {
-                  const isMe = m.sender_role === 'anggota';
-                  const isBot = m.sender_role === 'system_bot';
+              <div className="flex-1 p-6 overflow-y-auto space-y-4 max-h-[420px]">
+                {messages.map((msg) => {
+                  const isMe = msg.sender_role === 'anggota';
+                  const isBot = msg.sender_role === 'system_bot';
 
-                  if (isBot) {
+                  if (isMe) {
                     return (
-                      <div key={m.id} className="flex gap-2 max-w-lg mx-auto bg-[#E0F2FE] border border-[#BAE6FD] text-[#0369A1] p-3 rounded-xl text-xs shadow-sm">
-                        <Bot className="w-4 h-4 flex-shrink-0 mt-0.5 text-[#0369A1]" />
-                        <div>
-                          <p className="font-semibold text-[11px] mb-0.5">{m.sender_name}</p>
-                          <p className="leading-relaxed">{m.message}</p>
+                      <div key={msg.id} className="flex flex-col items-end">
+                        <div className="max-w-[78%] rounded-2xl rounded-tr-sm bg-[#C8102E] text-white px-4 py-3 text-sm leading-relaxed">
+                          {msg.message}
                         </div>
+                        <span className="text-[11px] text-[#6B7280] mt-1">
+                          {formatIndonesianDate(msg.tanggal_kirim)}
+                        </span>
                       </div>
                     );
                   }
 
                   return (
-                    <div
-                      key={m.id}
-                      className={`flex flex-col ${isMe ? 'items-end' : 'items-start'}`}
-                    >
-                      <div className="flex items-center gap-1 text-[11px] text-[#718096] mb-1">
-                        {!isMe && <Shield className="w-3 h-3 text-[#176B52]" />}
-                        <span>{m.sender_name}</span>
+                    <div key={msg.id} className="flex flex-col items-start">
+                      <div className="flex items-start gap-2.5 max-w-[82%]">
+                        {isBot && (
+                          <div className="w-7 h-7 rounded-full bg-[#E0F2FE] text-[#0369A1] flex items-center justify-center shrink-0 mt-0.5">
+                            <Bot className="w-4 h-4" />
+                          </div>
+                        )}
+                        <div className="rounded-2xl rounded-tl-sm bg-gray-100 text-[#1F2937] px-4 py-3 text-sm leading-relaxed">
+                          {msg.message}
+                        </div>
                       </div>
-                      <div
-                        className={`p-3 rounded-2xl max-w-sm text-xs leading-relaxed shadow-sm ${
-                          isMe
-                            ? 'bg-[#176B52] text-white rounded-br-none'
-                            : 'bg-white border border-[#E2E8F0] text-[#17212B] rounded-bl-none'
-                        }`}
-                      >
-                        {m.message}
-                      </div>
-                      <span className="text-[10px] text-[#718096] mt-1">
-                        {new Date(m.tanggal_kirim).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}
+                      <span className="text-[11px] text-[#6B7280] mt-1">
+                        {msg.sender_name} • {formatIndonesianDate(msg.tanggal_kirim)}
                       </span>
                     </div>
                   );
@@ -284,27 +273,32 @@ export function HelpdeskPage() {
                 <div ref={messagesEndRef} />
               </div>
 
-              {/* Chat Input */}
-              <form onSubmit={handleSendMessage} className="p-3 border-t border-[#E2E8F0] bg-white flex gap-2">
-                <input
-                  type="text"
-                  placeholder="Ketik balasan atau pertanyaan Anda di sini..."
-                  value={inputMsg}
-                  onChange={(e) => setInputMsg(e.target.value)}
-                  className="flex-1 px-3 py-2 text-xs border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52]"
-                />
-                <Button type="submit" variant="primary" size="sm" isLoading={isSending} disabled={!inputMsg.trim()}>
-                  <Send className="w-3.5 h-3.5 mr-1" />
-                  Kirim
-                </Button>
-              </form>
+              <div className="p-4 border-t border-[#E5E7EB] bg-white">
+                <form onSubmit={handleSendMessage} className="flex items-center gap-3">
+                  <input
+                    type="text"
+                    value={inputMsg}
+                    onChange={(e) => setInputMsg(e.target.value)}
+                    placeholder="Tulis pesan balasan untuk pengurus..."
+                    className="flex-1 h-10 px-4 text-sm bg-gray-50 border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
+                  />
+                  <button
+                    type="submit"
+                    disabled={!inputMsg.trim() || isSending}
+                    className="inline-flex items-center gap-2 h-10 px-5 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21] disabled:opacity-50"
+                  >
+                    Kirim
+                    <Send className="w-3.5 h-3.5" />
+                  </button>
+                </form>
+              </div>
             </>
           ) : (
-            <div className="flex flex-col items-center justify-center h-full p-8 text-center text-[#718096]">
-              <MessageSquare className="w-12 h-12 text-[#CBD5E1] mb-2" />
-              <p className="font-semibold text-sm text-[#17212B]">Pilih atau Buat Pengaduan</p>
-              <p className="text-xs text-[#526170] mt-1 max-w-sm">
-                Pilih salah satu tiket di sebelah kiri untuk melihat pesan percakapan, atau buat pengaduan baru jika ada kendala.
+            <div className="flex-1 flex flex-col items-center justify-center p-10 text-center text-[#6B7280]">
+              <MessageSquare className="w-12 h-12 text-gray-300 mb-3" />
+              <p className="text-sm font-semibold text-[#1F2937]">Belum Ada Pengaduan Dipilih</p>
+              <p className="text-xs mt-1">
+                Pilih tiket di sebelah kiri atau buat pengaduan baru untuk chat dengan pengurus.
               </p>
             </div>
           )}
@@ -314,58 +308,70 @@ export function HelpdeskPage() {
       {/* New Ticket Modal */}
       {showNewTicketModal && (
         <div className="fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
-          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl animate-in fade-in zoom-in-95">
-            <h4 className="text-lg font-bold text-[#17212B] mb-1 flex items-center gap-2">
-              <MessageSquare className="w-5 h-5 text-[#176B52]" />
-              Buat Pengaduan / Pertanyaan Baru
-            </h4>
-            <p className="text-xs text-[#526170] mb-4">
-              Pesan Anda akan masuk ke Helpdesk internal dan langsung ditangani pengurus koperasi.
-            </p>
+          <div className="bg-white rounded-xl max-w-md w-full p-6 shadow-xl">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="text-base font-bold text-[#1F2937]">Buat Pengaduan Baru</h3>
+              <button
+                type="button"
+                onClick={() => setShowNewTicketModal(false)}
+                className="text-[#6B7280] hover:text-[#1F2937]"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
 
-            <form onSubmit={handleCreateTicket} className="space-y-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">Kategori Kendala</label>
+            <form onSubmit={handleCreateTicket} className="space-y-3.5 text-sm">
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Kategori</label>
                 <select
                   value={kategori}
                   onChange={(e) => setKategori(e.target.value as TicketCategory)}
-                  className="w-full h-10 px-3 bg-white text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52]"
+                  className="w-full h-10 px-3 border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                 >
-                  <option value="Layanan">Layanan Umum</option>
-                  <option value="Simpanan">Simpanan & Setoran</option>
-                  <option value="Domisili">Perpindahan Domisili</option>
-                  <option value="Akun">Akun & Profil</option>
+                  <option value="Layanan">Layanan</option>
+                  <option value="Simpanan">Simpanan</option>
+                  <option value="Akun">Akun</option>
+                  <option value="Domisili">Domisili</option>
                   <option value="Lainnya">Lainnya</option>
                 </select>
               </div>
-
-              <Input
-                label="Judul Laporan / Pertanyaan"
-                placeholder="Contoh: Konfirmasi Setoran Simpanan Wajib Bulan Ini"
-                value={judul}
-                onChange={(e) => setJudul(e.target.value)}
-                required
-              />
-
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-[#17212B]">Rincian Pesan Kendala</label>
-                <textarea
-                  rows={4}
-                  placeholder="Jelaskan secara singkat kendala yang Anda alami..."
-                  value={initialMsg}
-                  onChange={(e) => setInitialMsg(e.target.value)}
-                  className="w-full p-2.5 text-sm border border-[#E2E8F0] rounded-md focus:outline-none focus:ring-2 focus:ring-[#176B52]"
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Judul Pengaduan *</label>
+                <input
+                  type="text"
                   required
+                  value={judul}
+                  onChange={(e) => setJudul(e.target.value)}
+                  placeholder="Contoh: Kendala Verifikasi Simpanan"
+                  className="w-full h-10 px-3 border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
                 />
               </div>
-
+              <div>
+                <label className="block text-xs font-semibold text-[#1F2937] mb-1">Pesan Pengaduan *</label>
+                <textarea
+                  rows={3}
+                  required
+                  value={initialMsg}
+                  onChange={(e) => setInitialMsg(e.target.value)}
+                  placeholder="Jelaskan kendala Anda secara singkat..."
+                  className="w-full p-2.5 border border-[#E5E7EB] rounded-lg focus:outline-none focus:ring-2 focus:ring-[#C8102E]"
+                />
+              </div>
               <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="outline" onClick={() => setShowNewTicketModal(false)}>
+                <button
+                  type="button"
+                  onClick={() => setShowNewTicketModal(false)}
+                  className="px-4 py-2 rounded-lg border border-[#E5E7EB] text-xs font-semibold text-[#6B7280]"
+                >
                   Batal
-                </Button>
-                <Button type="submit" variant="primary" isLoading={isCreating}>
-                  Kirim ke Helpdesk
-                </Button>
+                </button>
+                <button
+                  type="submit"
+                  disabled={isCreating}
+                  className="px-4 py-2 rounded-lg bg-[#C8102E] text-white text-xs font-semibold hover:bg-[#8F0E21]"
+                >
+                  {isCreating ? 'Mengirim...' : 'Kirim Pengaduan'}
+                </button>
               </div>
             </form>
           </div>
