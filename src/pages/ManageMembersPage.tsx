@@ -121,6 +121,10 @@ export function ManageMembersPage() {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
   if (loading) {
     return <LoadingState message="Memuat daftar anggota koperasi..." />;
   }
@@ -139,10 +143,6 @@ export function ManageMembersPage() {
     const matchesStatus = statusFilter === 'all' || m.status === statusFilter;
     return matchesSearch && matchesStatus;
   });
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, statusFilter]);
 
   const paginatedMembers = filteredMembers.slice(
     (currentPage - 1) * pageSize,

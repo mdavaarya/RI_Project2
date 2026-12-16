@@ -130,15 +130,6 @@ export function Sidebar({ isOpen, isCollapsed, onClose, onToggleCollapse }: Side
 
           {/* Navigation Menu */}
           <div className="p-4 flex-1">
-            <p
-              className={cn(
-                'px-3 mb-3 text-[11px] font-semibold tracking-wider text-[#6B7280] uppercase whitespace-nowrap transition-all duration-200',
-                isCollapsed && 'lg:opacity-0 lg:w-0 lg:h-0 lg:overflow-hidden lg:m-0 lg:p-0'
-              )}
-            >
-              {isPengurus ? 'Menu Pengurus Koperasi' : 'Menu Layanan Anggota'}
-            </p>
-
             <nav className="space-y-1.5" aria-label="Navigasi Utama">
               {navItems.map((item) => {
                 const Icon = item.icon;

@@ -131,6 +131,10 @@ export function ManageRequestsPage() {
     }
   };
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, statusFilter, searchTerm]);
+
   if (loading) {
     return <LoadingState message="Memuat daftar permohonan layanan..." />;
   }
@@ -153,10 +157,6 @@ export function ManageRequestsPage() {
       item.nomor_anggota.toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [activeTab, statusFilter, searchTerm]);
 
   const paginatedDomisili = filteredDomisili.slice(
     (currentPage - 1) * pageSize,

@@ -52,6 +52,10 @@ export function ManageShoppingPage() {
     };
   }, []);
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
   if (loading) {
     return <LoadingState message="Memuat transaksi belanja anggota..." />;
   }
@@ -72,10 +76,6 @@ export function ManageShoppingPage() {
       tx.item_kategori.toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
-
-  useEffect(() => {
-    setCurrentPage(1);
-  }, [searchTerm, statusFilter]);
 
   const paginated = filtered.slice(
     (currentPage - 1) * pageSize,
