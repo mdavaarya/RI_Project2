@@ -7,6 +7,7 @@ import { dataCache } from '../utils/dataCache';
 import { Alert } from '../components/ui/Alert';
 import { LoadingState } from '../components/access/LoadingState';
 import { formatIndonesianDate } from '../utils/formatters';
+import { Pagination } from '../components/ui/Pagination';
 import { Search, Plus, X } from 'lucide-react';
 
 function getInitials(name: string) {
@@ -25,6 +26,8 @@ export function ManageMembersPage() {
   const [loading, setLoading] = useState(!cachedMembers);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<string>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const [actionLoading, setActionLoading] = useState(false);
   const [actionFeedback, setActionFeedback] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
@@ -137,6 +140,15 @@ export function ManageMembersPage() {
     return matchesSearch && matchesStatus;
   });
 
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
+  const paginatedMembers = filteredMembers.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+
   return (
     <div className="space-y-6">
       <div>
@@ -214,7 +226,7 @@ export function ManageMembersPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-sm">
-                {filteredMembers.map((mem) => {
+                {paginatedMembers.map((mem) => {
                   const nama = mem.profile?.nama || 'Anggota';
                   return (
                     <tr key={mem.id} className="hover:bg-[#F8FAFC] transition-colors">
@@ -288,6 +300,12 @@ export function ManageMembersPage() {
                 })}
               </tbody>
             </table>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredMembers.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
       </div>

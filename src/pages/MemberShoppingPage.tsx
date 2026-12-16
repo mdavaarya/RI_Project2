@@ -5,6 +5,7 @@ import { ShoppingTransaction } from '../types';
 import { dataCache } from '../utils/dataCache';
 import { LoadingState } from '../components/access/LoadingState';
 import { formatIndonesianDate, formatRupiah } from '../utils/formatters';
+import { Pagination } from '../components/ui/Pagination';
 import { Search, Wallet, Receipt, Star, Printer, X } from 'lucide-react';
 
 export function MemberShoppingPage() {
@@ -16,6 +17,8 @@ export function MemberShoppingPage() {
   const [loading, setLoading] = useState(!cachedShopping && Boolean(member?.id));
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState<'all' | 'selesai' | 'diproses' | 'dibatalkan'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const [selectedReceipt, setSelectedReceipt] = useState<ShoppingTransaction | null>(null);
 
   useEffect(() => {
@@ -59,6 +62,15 @@ export function MemberShoppingPage() {
       tx.item_kategori.toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [searchTerm, statusFilter]);
+
+  const paginated = filtered.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   return (
     <div className="space-y-6">
@@ -166,7 +178,7 @@ export function MemberShoppingPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB] text-sm">
-                {filtered.map((tx) => (
+                {paginated.map((tx) => (
                   <tr key={tx.id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="py-4 px-6 font-mono text-xs font-semibold text-[#1F2937]">
                       {tx.no_struk}
@@ -211,6 +223,12 @@ export function MemberShoppingPage() {
                 ))}
               </tbody>
             </table>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filtered.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
       </div>

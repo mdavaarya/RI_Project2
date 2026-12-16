@@ -5,6 +5,7 @@ import { SavingsTransaction } from '../types';
 import { dataCache } from '../utils/dataCache';
 import { formatRupiah, formatIndonesianDate } from '../utils/formatters';
 import { LoadingState } from '../components/access/LoadingState';
+import { Pagination } from '../components/ui/Pagination';
 import { Wallet } from 'lucide-react';
 
 export function SavingsHistoryPage() {
@@ -13,6 +14,12 @@ export function SavingsHistoryPage() {
   const [transactions, setTransactions] = useState<SavingsTransaction[]>(cachedSavings || []);
   const [loading, setLoading] = useState(!cachedSavings && Boolean(member?.id));
   const [filterType, setFilterType] = useState<'all' | 'pokok' | 'wajib' | 'sukarela'>('all');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [filterType]);
 
   useEffect(() => {
     let isMounted = true;
@@ -47,6 +54,11 @@ export function SavingsHistoryPage() {
     if (filterType === 'all') return true;
     return tx.jenis === filterType;
   });
+
+  const paginatedTransactions = filteredTransactions.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   const totalFiltered = filteredTransactions.reduce((acc, curr) => acc + (Number(curr.nominal) || 0), 0);
 
@@ -131,7 +143,7 @@ export function SavingsHistoryPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E5E7EB] text-sm">
-                {filteredTransactions.map((tx) => (
+                {paginatedTransactions.map((tx) => (
                   <tr key={tx.id} className="hover:bg-gray-50/70 transition-colors">
                     <td className="py-4 px-6 font-mono text-xs font-semibold text-[#1F2937]">
                       {tx.id.toUpperCase()}
@@ -154,6 +166,12 @@ export function SavingsHistoryPage() {
                 ))}
               </tbody>
             </table>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredTransactions.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
       </div>

@@ -8,6 +8,7 @@ import { dataCache } from '../utils/dataCache';
 import { Alert } from '../components/ui/Alert';
 import { LoadingState } from '../components/access/LoadingState';
 import { formatIndonesianDate } from '../utils/formatters';
+import { Pagination } from '../components/ui/Pagination';
 import { ArrowRightLeft, Trash2, Search, X } from 'lucide-react';
 
 function getInitials(name: string) {
@@ -28,6 +29,8 @@ export function ManageRequestsPage() {
   const [activeTab, setActiveTab] = useState<'domisili' | 'deletion'>('domisili');
   const [statusFilter, setStatusFilter] = useState<'all' | 'menunggu' | 'disetujui' | 'ditolak'>('all');
   const [searchTerm, setSearchTerm] = useState('');
+  const [currentPage, setCurrentPage] = useState(1);
+  const pageSize = 10;
   const [domisiliList, setDomisiliList] = useState<DomisiliTransferRequest[]>(cachedDom || []);
   const [deletionList, setDeletionList] = useState<AccountDeletionRequest[]>(cachedDel || []);
   const [loading, setLoading] = useState(!hasCache);
@@ -150,6 +153,19 @@ export function ManageRequestsPage() {
       item.nomor_anggota.toLowerCase().includes(q);
     return matchStatus && matchSearch;
   });
+
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [activeTab, statusFilter, searchTerm]);
+
+  const paginatedDomisili = filteredDomisili.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
+  const paginatedDeletion = filteredDeletion.slice(
+    (currentPage - 1) * pageSize,
+    currentPage * pageSize
+  );
 
   const renderStatusBadge = (status: 'menunggu' | 'disetujui' | 'ditolak') => {
     if (status === 'menunggu') {
@@ -294,7 +310,7 @@ export function ManageRequestsPage() {
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-[#E2E8F0] text-sm">
-                  {filteredDomisili.map((req) => (
+                  {paginatedDomisili.map((req) => (
                     <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
                       <td className="py-4 px-6">
                         <div className="flex items-center gap-3">
@@ -350,6 +366,12 @@ export function ManageRequestsPage() {
                   ))}
                 </tbody>
               </table>
+              <Pagination
+                currentPage={currentPage}
+                totalItems={filteredDomisili.length}
+                pageSize={pageSize}
+                onPageChange={setCurrentPage}
+              />
             </div>
           )
         ) : filteredDeletion.length === 0 ? (
@@ -369,7 +391,7 @@ export function ManageRequestsPage() {
                 </tr>
               </thead>
               <tbody className="divide-y divide-[#E2E8F0] text-sm">
-                {filteredDeletion.map((req) => (
+                {paginatedDeletion.map((req) => (
                   <tr key={req.id} className="hover:bg-[#F8FAFC] transition-colors">
                     <td className="py-4 px-6">
                       <div className="flex items-center gap-3">
@@ -423,6 +445,12 @@ export function ManageRequestsPage() {
                 ))}
               </tbody>
             </table>
+            <Pagination
+              currentPage={currentPage}
+              totalItems={filteredDeletion.length}
+              pageSize={pageSize}
+              onPageChange={setCurrentPage}
+            />
           </div>
         )}
       </div>

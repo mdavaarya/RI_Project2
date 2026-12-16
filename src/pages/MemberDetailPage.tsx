@@ -8,6 +8,7 @@ import { Member, SavingsSummary, ShoppingTransaction } from '../types';
 import { LoadingState } from '../components/access/LoadingState';
 import { Alert } from '../components/ui/Alert';
 import { formatIndonesianDate, formatRupiah } from '../utils/formatters';
+import { Pagination } from '../components/ui/Pagination';
 import { ArrowLeft, CheckCircle2, User, X } from 'lucide-react';
 
 function getInitials(name: string) {
@@ -33,6 +34,8 @@ export function MemberDetailPage() {
   });
   const [shoppingList, setShoppingList] = useState<ShoppingTransaction[]>([]);
   const [activeTab, setActiveTab] = useState<'profil' | 'belanja'>('profil');
+  const [shoppingPage, setShoppingPage] = useState(1);
+  const shoppingPageSize = 5;
   const [loading, setLoading] = useState(true);
   const [feedback, setFeedback] = useState<{ type: 'success' | 'danger'; message: string } | null>(null);
 
@@ -139,6 +142,10 @@ export function MemberDetailPage() {
   const nama = member.profile?.nama || 'Anggota';
   const totalBelanja = shoppingList.reduce((acc, cur) => acc + (Number(cur.total_belanja) || 0), 0);
   const totalPoinShu = shoppingList.reduce((acc, cur) => acc + (Number(cur.poin_shu) || 0), 0);
+  const paginatedShopping = shoppingList.slice(
+    (shoppingPage - 1) * shoppingPageSize,
+    shoppingPage * shoppingPageSize
+  );
 
   return (
     <div className="space-y-6">
@@ -351,7 +358,7 @@ export function MemberDetailPage() {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-[#E2E8F0] text-sm">
-                    {shoppingList.map((tx) => (
+                    {paginatedShopping.map((tx) => (
                       <tr key={tx.id} className="hover:bg-[#F8FAFC]">
                         <td className="py-3.5 px-6 font-mono text-xs font-semibold text-[#17212B]">
                           {tx.no_struk}
@@ -393,6 +400,12 @@ export function MemberDetailPage() {
                     ))}
                   </tbody>
                 </table>
+                <Pagination
+                  currentPage={shoppingPage}
+                  totalItems={shoppingList.length}
+                  pageSize={shoppingPageSize}
+                  onPageChange={setShoppingPage}
+                />
               </div>
             )}
           </div>
