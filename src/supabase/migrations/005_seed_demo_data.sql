@@ -97,6 +97,7 @@ DECLARE
 
   i INT;
   v_uid UUID;
+  v_existing_uid UUID;
   v_mem_id UUID;
   v_email TEXT;
   v_nama TEXT;
@@ -115,17 +116,22 @@ DECLARE
   v_shop_amt NUMERIC;
   v_struk TEXT;
 BEGIN
-  -- A. Admin / Pengurus Utama
-  INSERT INTO auth.users (
-    id, instance_id, aud, role, email, encrypted_password,
-    email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
-    created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change
-  ) VALUES (
-    v_admin_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-    'admin@simkopdes.id', v_pw_hash, NOW(),
-    '{"provider":"email","providers":["email"]}', '{"nama":"Bapak Hartono (Pengurus Koperasi)"}',
-    NOW() - INTERVAL '180 days', NOW(), '', '', '', ''
-  ) ON CONFLICT (id) DO NOTHING;
+  -- A. Admin / Pengurus Utama (aman jika email sudah ada di auth.users)
+  SELECT id INTO v_existing_uid FROM auth.users WHERE email = 'admin@simkopdes.id' LIMIT 1;
+  IF v_existing_uid IS NOT NULL THEN
+    v_admin_uid := v_existing_uid;
+  ELSE
+    INSERT INTO auth.users (
+      id, instance_id, aud, role, email, encrypted_password,
+      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+      created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change
+    ) VALUES (
+      v_admin_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+      'admin@simkopdes.id', v_pw_hash, NOW(),
+      '{"provider":"email","providers":["email"]}', '{"nama":"Bapak Hartono (Pengurus Koperasi)"}',
+      NOW() - INTERVAL '180 days', NOW(), '', '', '', ''
+    ) ON CONFLICT (id) DO NOTHING;
+  END IF;
 
   INSERT INTO public.profiles (id, role, nama, no_hp)
   VALUES (v_admin_uid, 'pengurus', 'Bapak Hartono (Pengurus Koperasi)', '081122334455')
@@ -166,16 +172,21 @@ BEGIN
     END;
     v_reg_date := NOW() - (v_days_ago || ' days')::INTERVAL;
 
-    INSERT INTO auth.users (
-      id, instance_id, aud, role, email, encrypted_password,
-      email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
-      created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change
-    ) VALUES (
-      v_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
-      v_email, v_pw_hash, v_reg_date,
-      '{"provider":"email","providers":["email"]}', jsonb_build_object('nama', v_nama),
-      v_reg_date, v_reg_date, '', '', '', ''
-    ) ON CONFLICT (id) DO NOTHING;
+    SELECT id INTO v_existing_uid FROM auth.users WHERE email = v_email LIMIT 1;
+    IF v_existing_uid IS NOT NULL THEN
+      v_uid := v_existing_uid;
+    ELSE
+      INSERT INTO auth.users (
+        id, instance_id, aud, role, email, encrypted_password,
+        email_confirmed_at, raw_app_meta_data, raw_user_meta_data,
+        created_at, updated_at, confirmation_token, recovery_token, email_change_token_new, email_change
+      ) VALUES (
+        v_uid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+        v_email, v_pw_hash, v_reg_date,
+        '{"provider":"email","providers":["email"]}', jsonb_build_object('nama', v_nama),
+        v_reg_date, v_reg_date, '', '', '', ''
+      ) ON CONFLICT (id) DO NOTHING;
+    END IF;
 
     INSERT INTO public.profiles (id, role, nama, no_hp, created_at, updated_at)
     VALUES (v_uid, 'anggota', v_nama, v_hp, v_reg_date, v_reg_date)

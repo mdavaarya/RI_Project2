@@ -174,84 +174,85 @@ export const authService = {
       cleanIdent === 'anggota' ||
       cleanIdent.endsWith('@simkopdes.id');
 
-    // Handle demo credentials locally first to avoid noisy 400/401 requests to Supabase
-    if (isDemoIdentity) {
-      const demoRes = checkLocalDemoStore(cleanIdent, password);
-      if (demoRes.session) {
-        dataCache.invalidate();
-        return demoRes;
-      }
-      if (!cleanIdent.includes('@')) {
-        return demoRes;
-      }
-    }
+    const mappedEmail =
+      cleanIdent === 'admin' || cleanIdent === 'pengurus'
+        ? 'admin@simkopdes.id'
+        : cleanIdent === 'anggota'
+        ? 'anggota@simkopdes.id'
+        : cleanIdent;
 
-    if (isConfigured) {
-      // Only call Supabase if email contains '@' and is not a plain alias
-      if (cleanIdent.includes('@')) {
-        try {
-          const { data, error } = await supabase.auth.signInWithPassword({
-            email: cleanIdent,
-            password,
-          });
+    if (isConfigured && mappedEmail.includes('@')) {
+      try {
+        const { data, error } = await supabase.auth.signInWithPassword({
+          email: mappedEmail,
+          password,
+        });
 
-          if (!error && data?.user) {
-            // Fetch profile
-            const { data: profile } = await supabase
-              .from('profiles')
-              .select('*')
-              .eq('id', data.user.id)
-              .maybeSingle();
+        if (!error && data?.user) {
+          // Clear any stale offline demo session so services query Supabase
+          const localStore = getLocalStore();
+          if (localStore.activeSession) {
+            localStore.activeSession = null;
+            saveLocalStore(localStore);
+          }
+          dataCache.invalidate();
 
-            // Fetch member
-            const { data: member } = await supabase
-              .from('members')
-              .select('*, profile:profiles(*)')
-              .eq('profile_id', data.user.id)
-              .maybeSingle();
+          const { data: profile } = await supabase
+            .from('profiles')
+            .select('*')
+            .eq('id', data.user.id)
+            .maybeSingle();
 
+          const { data: member } = await supabase
+            .from('members')
+            .select('*, profile:profiles(*)')
+            .eq('profile_id', data.user.id)
+            .maybeSingle();
+
+          return {
+            session: {
+              user: { id: data.user.id, email: data.user.email || mappedEmail },
+              profile: profile || null,
+              member: member || null,
+            },
+            error: null,
+          };
+        }
+
+        // Fall back to local demo store if Supabase project has no seeded users yet
+        if (isDemoIdentity) {
+          const demoRes = checkLocalDemoStore(cleanIdent, password);
+          if (demoRes.session) {
+            dataCache.invalidate();
+            return demoRes;
+          }
+        }
+
+        if (error) {
+          if (error.message?.toLowerCase().includes('email not confirmed')) {
             return {
-              session: {
-                user: { id: data.user.id, email: data.user.email || email },
-                profile: profile || null,
-                member: member || null,
-              },
-              error: null,
+              session: null,
+              error: 'Email belum dikonfirmasi. Buka Supabase Dashboard > Authentication > Providers > Email, lalu matikan "Confirm email".',
             };
           }
-
-          // If Supabase returned error for a demo account, fall back to demo mode
-          if (isDemoIdentity) {
-            const demoRes = checkLocalDemoStore(cleanIdent, password);
-            if (demoRes.session) return demoRes;
-          }
-
-          if (error) {
-            if (error.message?.toLowerCase().includes('email not confirmed')) {
-              return {
-                session: null,
-                error: 'Email belum dikonfirmasi. Buka Supabase Dashboard > Authentication > Providers > Email, lalu matikan "Confirm email" agar login langsung aktif.',
-              };
-            }
-            return { session: null, error: 'Email atau kata sandi tidak cocok. Silakan periksa kembali.' };
-          }
-        } catch (err: unknown) {
-          if (isDemoIdentity) {
-            const demoRes = checkLocalDemoStore(cleanIdent, password);
-            if (demoRes.session) return demoRes;
-          }
-          return { session: null, error: 'Terjadi kendala koneksi ke server Supabase. Silakan coba lagi.' };
+          return { session: null, error: 'Email atau kata sandi tidak cocok. Silakan periksa kembali.' };
         }
-      }
-
-      // If user typed alias like 'admin' or 'pengurus' or demo account without @
-      if (isDemoIdentity) {
-        return checkLocalDemoStore(cleanIdent, password);
+      } catch {
+        if (isDemoIdentity) {
+          const demoRes = checkLocalDemoStore(cleanIdent, password);
+          if (demoRes.session) {
+            dataCache.invalidate();
+            return demoRes;
+          }
+        }
+        return { session: null, error: 'Terjadi kendala koneksi ke server Supabase. Silakan coba lagi.' };
       }
     }
 
     // Offline / fallback mode
-    return checkLocalDemoStore(cleanIdent, password);
+    const offlineRes = checkLocalDemoStore(cleanIdent, password);
+    if (offlineRes.session) dataCache.invalidate();
+    return offlineRes;
   },
 
   /**

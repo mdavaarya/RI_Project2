@@ -1,7 +1,21 @@
+import { supabase, isConfigured } from './supabase';
 import { ShoppingTransaction, ShoppingStatus } from '../types';
 import { dataCache } from '../utils/dataCache';
 
 const SHOPPING_KEY = 'simkopdes_shopping_transactions';
+const UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function isDemoSessionActive(): boolean {
+  try {
+    const raw = localStorage.getItem('simkopdes_local_store');
+    if (!raw) return false;
+    const store = JSON.parse(raw);
+    const uid = store?.activeSession?.user?.id;
+    return Boolean(uid && !UUID_REGEX.test(uid));
+  } catch {
+    return false;
+  }
+}
 
 function getLocalShopping(): ShoppingTransaction[] {
   const raw = localStorage.getItem(SHOPPING_KEY);
@@ -19,12 +33,28 @@ function saveLocalShopping(items: ShoppingTransaction[]): void {
 
 export const shoppingService = {
   /**
-   * Get all shopping transactions (empty array by default until seeded or created)
+   * Get all shopping transactions
    */
   async getAllTransactions(force = false): Promise<ShoppingTransaction[]> {
     return dataCache.fetch(
       'shopping:all',
-      async () => getLocalShopping(),
+      async () => {
+        if (isConfigured && !isDemoSessionActive()) {
+          try {
+            const { data, error } = await supabase
+              .from('shopping_transactions')
+              .select('*')
+              .order('tanggal', { ascending: false });
+
+            if (!error && data) {
+              return data as ShoppingTransaction[];
+            }
+          } catch {
+            // Fall back to local store
+          }
+        }
+        return getLocalShopping();
+      },
       { force }
     );
   },
@@ -62,17 +92,47 @@ export const shoppingService = {
       now.getDate()
     ).padStart(2, '0')}`;
     const randPart = String(Math.floor(100 + Math.random() * 900));
+    const noStruk = `STR-${datePart}-${randPart}`;
+    const poinShu = Math.floor(params.total_belanja / 10000);
+
+    if (isConfigured && !isDemoSessionActive()) {
+      try {
+        const { data, error } = await supabase
+          .from('shopping_transactions')
+          .insert({
+            no_struk: noStruk,
+            member_id: params.member_id,
+            nama_anggota: params.nama_anggota,
+            nomor_anggota: params.nomor_anggota,
+            tanggal: now.toISOString(),
+            item_kategori: params.item_kategori.trim(),
+            total_belanja: params.total_belanja,
+            poin_shu: poinShu,
+            status: params.status || 'selesai',
+            catatan: params.catatan?.trim() || null,
+          })
+          .select()
+          .single();
+
+        if (!error && data) {
+          dataCache.invalidate('shopping:all');
+          return { success: true, data: data as ShoppingTransaction };
+        }
+      } catch {
+        // Fall through to local store
+      }
+    }
 
     const newTx: ShoppingTransaction = {
       id: `shp-${Date.now()}`,
-      no_struk: `STR-${datePart}-${randPart}`,
+      no_struk: noStruk,
       member_id: params.member_id,
       nama_anggota: params.nama_anggota,
       nomor_anggota: params.nomor_anggota,
       tanggal: now.toISOString(),
       item_kategori: params.item_kategori.trim(),
       total_belanja: params.total_belanja,
-      poin_shu: Math.floor(params.total_belanja / 10000),
+      poin_shu: poinShu,
       status: params.status || 'selesai',
       catatan: params.catatan?.trim() || undefined,
     };
