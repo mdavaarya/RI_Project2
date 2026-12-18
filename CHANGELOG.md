@@ -1,8 +1,16 @@
 # CHANGELOG — SIMKOPDES
 
-Semua catatan perubahan, perbaikan bug, dan penambahan fitur aplikasi **SIMKOPDES (Sistem Informasi Koperasi Desa)** didokumentasikan di sini secara kronologis.
+Semua catatan perubahan, perbaikan bug, dan penambahan fitur aplikasi **SIMKOPDES (Sistem Informasi Koperasi Desa)** didokumentasikan di sini secara kronologis pada berkas terpisah dari `README.md`.
 
 ---
+
+### [v1.2.1] - 2026-12-18
+* Penambahan komponen `Pagination` (`src/components/ui/Pagination.tsx`) yang diterapkan pada seluruh tabel di Portal Pengurus (`ManageMembersPage`, `ManageShoppingPage`, `ManageRequestsPage`, tab Riwayat Belanja `MemberDetailPage`) dan Portal Anggota (`SavingsHistoryPage`, `MemberShoppingPage`) lengkap dengan reset otomatis ke halaman 1 saat filter/pencarian berubah.
+* Perbaikan bug urutan React Hook (*Rendered more hooks than during the previous render*) pada halaman ber-pagination (`ManageShoppingPage`, `ManageMembersPage`, `ManageRequestsPage`, `MemberShoppingPage`) dengan memindahkan `useEffect` sebelum `if (loading)` sehingga rute `/pengurus/transaksi-belanja` dan halaman terkait tampil normal.
+* Penyempurnaan integrasi Supabase Cloud pada `authService.ts`, `shoppingService.ts`, `accountActionService.ts`, dan `helpdeskService.ts` agar sesi login riil langsung mengambil data dari tabel Supabase dan menghindari error demo non-UUID.
+* Pembaruan skrip seed `src/supabase/migrations/005_seed_demo_data.sql` menjadi **52 akun** (1 pengurus + 51 anggota) dengan data variatif multi-bulan (6 bulan terakhir) untuk simpanan, transaksi belanja, permohonan pindah domisili/hapus akun, dan tiket helpdesk.
+* Perapian tampilan `Sidebar.tsx` dengan menghapus label teks `"Menu Pengurus Koperasi"` dan `"Menu Layanan Anggota"`.
+* Penambahan dokumentasi lengkap alur dan fitur aplikasi pada [`docs/PANDUAN_ALUR_DAN_FITUR.md`](docs/PANDUAN_ALUR_DAN_FITUR.md).
 
 ### [v1.2.0] - 2026-12-16
 * Implementasi sistem caching client-side terpusat (`src/utils/dataCache.ts`) dengan mekanisme *Stale-While-Revalidate* & *in-flight deduplication* pada seluruh service (`memberService`, `savingsService`, `helpService`, `helpdeskService`, `accountActionService`, `shoppingService`) sehingga perpindahan antar halaman tampil instan tanpa loading spinner berulang.
